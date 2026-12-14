@@ -1,0 +1,35 @@
+:root {
+  --bg: #f6fbf8;
+  --surface: #fff;
+  --text: #14382d;
+  --muted: #4e7d6c;
+  --accent: #1b7a5a;
+  --accent-light: #eaf6f2;
+  --border: #d6ebe4;
+  --shadow: rgba(20,56,45,0.08);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:0;background:var(--bg);color:var(--text);font-size:18px;line-height:1.35}
+.dha-root{max-width:980px;margin:0 auto;padding:48px 24px 24px}
+.dha-hero{text-align:center;padding:40px 12px}
+.dha-hero-img{max-width:560px;width:100%;height:auto;border-radius:20px;box-shadow:0 12px 32px var(--shadow)}
+.dha-hero h1{font-size:46px;font-weight:750;letter-spacing:-1.2px;margin:18px 0 8px;color:var(--text)}
+.dha-sub{font-size:20px;color:var(--muted);max-width:560px;margin:0 auto}
+.dha-badge{display:inline-block;margin-top:16px;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;background:var(--accent-light);color:var(--accent);border:1px solid var(--border)}
+.dha-badge.connected{background:#eaf6f2;color:#1b7a5a}
+.dha-badge.error{background:#fceae8;color:#a8322b}
+.dha-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:36px}
+.dha-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;box-shadow:0 8px 24px var(--shadow);transition:transform .1s ease}
+.dha-card:hover{transform:translateY(-3px)}
+.dha-card-icon{font-size:32px;margin-bottom:12px}
+.dha-card h3{font-size:22px;margin:0 0 6px}
+.dha-card p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.dha-card-badge{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--accent-light);color:var(--accent);font-size:13px;font-weight:600}
+.dha-cta{margin-top:60px;text-align:center;padding:44px 24px;background:linear-gradient(180deg,#fff 0%,#f0f7f3 100%);border-radius:24px;border:1px solid var(--border)}
+.dha-cta h2{font-size:28px;margin:0 0 8px}
+.dha-cta p{color:var(--muted);margin:0 0 18px}
+.dha-btn{display:inline-block;padding:14px 28px;background:var(--accent);color:#fff;text-decoration:none;border-radius:999px;font-weight:600;font-size:16px;box-shadow:0 6px 18px rgba(27,122,90,0.25)}
+.dha-footer{margin-top:60px;text-align:center;color:#6b8c7b;font-size:13px}
+@media (max-width:640px){.dha-hero h1{font-size:34px}.dha-root{padding:24px 16px}}

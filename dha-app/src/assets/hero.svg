@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" aria-label="Health illustration">
+  <rect width="600" height="320" rx="24" fill="#eaf6f2"/>
+  <circle cx="320" cy="160" r="70" fill="#dff3e8"/>
+  <path d="M290 140 q15 -20 30 0 t30 0" stroke="#2a8b6e" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <circle cx="310" cy="145" r="6" fill="#2a8b6e"/>
+  <circle cx="350" cy="145" r="6" fill="#2a8b6e"/>
+  <path d="M270 175 q40 35 100 0" stroke="#2a8b6e" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <rect x="140" y="210" width="70" height="30" rx="8" fill="#2a8b6e" opacity="0.9"/>
+  <rect x="390" y="70" width="60" height="30" rx="8" fill="#2a8b6e" opacity="0.9"/>
+  <text x="300" y="270" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" fill="#164f3e" font-weight="600">Daily Health Assistant</text>
+</svg>
