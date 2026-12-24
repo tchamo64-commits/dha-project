@@ -1,0 +1,18 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "advice",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "bmiHistory",
+      "queryScope": "COLLECTION",
+      "fields": [{ "fieldPath": "recordedAt", "order": "DESCENDING" }]
+    }
+  ],
+  "fieldOverrides": []
+}

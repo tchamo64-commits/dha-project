@@ -1,0 +1,87 @@
+rules_version = '2';
+
+/**
+ * DHA — Firestore Security Rules
+ * NF-004 / NF-007 / NF-008: a user can only ever touch their own data.
+ *
+ * Deploy:  firebase deploy --only firestore:rules
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    // ---------- users/{uid} ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+                    && request.resource.data.userId == uid;
+      // A client may edit its own profile, but it may NOT grant itself premium
+      // access or change its role — those are written by Cloud Functions only.
+      allow update: if (isOwner(uid) || isAdmin())
+                    && request.resource.data.userId == uid
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.subscriptionStatus == resource.data.subscriptionStatus;
+      allow delete: if isAdmin();
+
+      // FR-027: BMI history stays private to the owner.
+      match /bmiHistory/{recordId} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    // ---------- healthData/{uid} ----------
+    match /healthData/{uid} {
+      allow read, write: if isOwner(uid) || isAdmin();
+    }
+
+    // ---------- advice/{adviceId} ----------
+    match /advice/{adviceId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.aiGenerated is bool;
+      // Advice is an audit trail: immutable once written.
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- subscriptions/{uid} ----------
+    match /subscriptions/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      // FR-023: the client may only open a *pending* request. Marking a
+      // subscription as paid happens in the Mobile Money webhook (admin SDK).
+      allow create: if isOwner(uid)
+                    && request.resource.data.userId == uid
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.paymentStatus == 'pending';
+      allow update: if isOwner(uid)
+                    && resource.data.paymentStatus == 'pending'
+                    && request.resource.data.paymentStatus == 'pending'
+                    && request.resource.data.status == 'pending';
+      allow delete: if isAdmin();
+    }
+
+    // ---------- twoFactorChallenges/{uid} ----------
+    // MVP: the challenge is client-managed so 2FA works in Expo Go without a
+    // native build. HARDENING for production: deny all client access here and
+    // verify codes through the `verifyOtp` Cloud Function (see functions/).
+    match /twoFactorChallenges/{uid} {
+      allow read, write: if isOwner(uid) || isAdmin();
+    }
+
+    // Everything else is denied by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
