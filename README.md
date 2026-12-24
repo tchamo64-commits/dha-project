@@ -53,7 +53,7 @@ Built from the *DHA Software Requirements Specification v1.0* and the *Clean Vit
 ### Product highlights
 
 - **BMI ring + WHO classification** with healthy weight range and "kg to lose/gain".
-- **Advice engine** (`src/services/adviceEngine.ts`) scores 45 local foods and 22 exercises against BMI
+- **Advice engine** (`src/services/adviceEngine.ts`) scores 42 local foods and 21 exercises against BMI
   category, medical history, age, region and income tier, then writes an immutable record to `advice/`.
   It is deterministic and labelled *Rule-based* in the UI; `aiGenerated` flips to `true` when you plug in
   a Cloud Function/LLM instead.
@@ -177,7 +177,7 @@ dha-project/
     │   └── health/          BmiGauge, BmiChart, MetricTile, ConditionCard
     ├── constants/           theme tokens, conditions, regions/currencies, plans, env
     ├── context/             AuthContext, ThemeContext
-    ├── data/                foods.ts (45 items), exercises.ts (22 items)
+    ├── data/                foods.ts (42 items), exercises.ts (21 items)
     ├── services/            firebase, auth, user, health, advice(+engine), subscription, storage, twoFactor, cache, demoBackend
     ├── types/               domain models (mirror the SRS schema)
     └── utils/               bmi, validation, format, errors, dialogs
