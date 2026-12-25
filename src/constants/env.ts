@@ -44,6 +44,12 @@ export const appConfig = {
   version: '1.0.0',
   /** Show the generated OTP on screen (school demo / Expo Go). */
   demo2fa: read('EXPO_PUBLIC_DEMO_2FA', 'true') === 'true',
+  /**
+   * Cloud Storage requires the Blaze plan on new Firebase projects. Set to
+   * `false` on a Spark project so avatar/document uploads fail with a clear
+   * message instead of crashing. Demo mode ignores this flag.
+   */
+  storageEnabled: read('EXPO_PUBLIC_STORAGE_ENABLED', 'true') === 'true',
   useEmulators: read('EXPO_PUBLIC_USE_EMULATORS', 'false') === 'true',
   functionsRegion: read('EXPO_PUBLIC_FUNCTIONS_REGION', 'us-central1'),
   /** Session timeout option required by FR-004. */

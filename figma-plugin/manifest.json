@@ -1,0 +1,10 @@
+{
+  "name": "DHA — Design System & 22 Screens",
+  "id": "dha-design-system-generator",
+  "apiVersion": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "networkAccess": false,
+  "description": "Generates the Clean Vitality design system and all 22 DHA app screens as editable Figma frames."
+}
