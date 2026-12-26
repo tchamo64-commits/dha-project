@@ -1,7 +1,7 @@
 {
   "name": "DHA — Design System & 22 Screens",
   "id": "dha-design-system-generator",
-  "apiVersion": "1.0.0",
+  "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",
   "editorType": ["figma"],
