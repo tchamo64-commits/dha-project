@@ -37,7 +37,9 @@
   window.onmessage = (e) => {
     const m = e.data.pluginMessage;
     if (m && m.type === 'done') {
-      document.getElementById('status').textContent = 'Done: ' + m.count + ' screens created.';
+      const w = m.warnings || [];
+      document.getElementById('status').textContent = 'Done: ' + m.count + ' screens created.'
+        + (w.length ? ' (' + w.length + ' cosmetic property warnings — see console)' : '');
       document.getElementById('go').disabled = false;
     }
     if (m && m.type === 'error') {

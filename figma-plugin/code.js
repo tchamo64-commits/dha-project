@@ -46,6 +46,12 @@ const TYPO = {
 let P = PALETTES.light;
 let fontRegular = { family: 'Inter', style: 'Regular' };
 let fontBold = { family: 'Inter', style: 'Bold' };
+let STAGE = 'init';
+const WARNINGS = [];
+function S(o, k, v) {
+  try { o[k] = v; }
+  catch (e) { WARNINGS.push(STAGE + ' :: ' + ((o && o.type) || 'style') + '.' + k + ' -> ' + String(e && e.message || e)); }
+}
 
 const hex = (h) => {
   const n = parseInt(h.replace('#', ''), 16);
@@ -56,48 +62,48 @@ const col = (name) => (P[name] && P[name].startsWith('#')) ? P[name] : (name && 
 
 function rect(parent, x, y, w, h, opts = {}) {
   const n = figma.createRectangle();
-  n.name = opts.name || 'Box';
-  n.x = x; n.y = y; n.resize(w, h);
-  n.fills = opts.fill ? solid(col(opts.fill)) : [];
-  if (opts.stroke) { n.strokes = solid(col(opts.stroke)); n.strokeWeight = opts.strokeWeight || 1; }
-  if (opts.radius) n.cornerRadius = opts.radius;
-  if (opts.opacity !== undefined) n.opacity = opts.opacity;
+  S(n, 'name', opts.name || 'Box');
+  S(n, 'x', x); S(n, 'y', y); n.resize(w, h);
+  S(n, 'fills', opts.fill ? solid(col(opts.fill)) : []);
+  if (opts.stroke) { S(n, 'strokes', solid(col(opts.stroke))); S(n, 'strokeWeight', opts.strokeWeight || 1); }
+  if (opts.radius) S(n, 'cornerRadius', opts.radius);
+  if (opts.opacity !== undefined) S(n, 'opacity', opts.opacity);
   parent.appendChild(n);
   return n;
 }
 function label(parent, chars, x, y, w, opts = {}) {
   const ty = TYPO[opts.variant || 'body'] || TYPO.body;
   const n = figma.createText();
-  n.name = opts.name || chars.slice(0, 32);
-  n.fontName = (opts.bold || ty.bold) ? fontBold : fontRegular;
-  n.fontSize = opts.size || ty.size;
-  n.characters = chars;
-  n.textAutoResize = 'NONE';
-  n.fills = solid(col(opts.tone || 'text'));
-  n.x = x; n.y = y;
+  S(n, 'name', opts.name || chars.slice(0, 32));
+  S(n, 'fontName', (opts.bold || ty.bold) ? fontBold : fontRegular);
+  S(n, 'fontSize', opts.size || ty.size);
+  S(n, 'characters', chars);
+  S(n, 'textAutoResize', 'NONE');
+  S(n, 'fills', solid(col(opts.tone || 'text')));
+  S(n, 'x', x); S(n, 'y', y);
   if (w) n.resize(w, opts.h || ty.h);
-  if (opts.center) n.textAlignHorizontal = 'CENTER';
-  if (opts.right) n.textAlignHorizontal = 'RIGHT';
+  if (opts.center) S(n, 'textAlignHorizontal', 'CENTER');
+  if (opts.right) S(n, 'textAlignHorizontal', 'RIGHT');
   parent.appendChild(n);
   return n;
 }
 function stack(parent, x, y, w, h, opts = {}) {
   const n = figma.createFrame();
-  n.name = opts.name || 'Stack';
-  n.x = x; n.y = y; n.resize(w, h);
-  n.fills = opts.fill ? solid(col(opts.fill)) : [];
-  if (opts.stroke) { n.strokes = solid(col(opts.stroke)); n.strokeWeight = 1; }
-  if (opts.radius) n.cornerRadius = opts.radius;
+  S(n, 'name', opts.name || 'Stack');
+  S(n, 'x', x); S(n, 'y', y); n.resize(w, h);
+  S(n, 'fills', opts.fill ? solid(col(opts.fill)) : []);
+  if (opts.stroke) { S(n, 'strokes', solid(col(opts.stroke))); S(n, 'strokeWeight', 1); }
+  if (opts.radius) S(n, 'cornerRadius', opts.radius);
   if (opts.auto !== false) {
-    n.layoutMode = opts.row ? 'HORIZONTAL' : 'VERTICAL';
-    n.primaryAxisSizingMode = 'FIXED';
-    n.counterAxisSizingMode = 'FIXED';
-    n.itemSpacing = opts.gap === undefined ? SP.md : opts.gap;
-    n.paddingTop = opts.padV === undefined ? (opts.pad || 0) : opts.padV;
-    n.paddingBottom = opts.padV === undefined ? (opts.pad || 0) : opts.padV;
-    n.paddingLeft = opts.padH === undefined ? (opts.pad || 0) : opts.padH;
-    n.paddingRight = opts.padH === undefined ? (opts.pad || 0) : opts.padH;
-    n.clipsContent = false;
+    S(n, 'layoutMode', opts.row ? 'HORIZONTAL' : 'VERTICAL');
+    S(n, 'primaryAxisSizingMode', 'FIXED');
+    S(n, 'counterAxisSizingMode', 'FIXED');
+    S(n, 'itemSpacing', opts.gap === undefined ? SP.md : opts.gap);
+    S(n, 'paddingTop', opts.padV === undefined ? (opts.pad || 0) : opts.padV);
+    S(n, 'paddingBottom', opts.padV === undefined ? (opts.pad || 0) : opts.padV);
+    S(n, 'paddingLeft', opts.padH === undefined ? (opts.pad || 0) : opts.padH);
+    S(n, 'paddingRight', opts.padH === undefined ? (opts.pad || 0) : opts.padH);
+    S(n, 'clipsContent', false);
   }
   parent.appendChild(n);
   return n;
@@ -106,8 +112,8 @@ function pill(parent, x, y, textStr, tone = 'primarySoft', textTone = 'primary',
   const w = Math.min(180, Math.max(64, textStr.length * 7 + 22));
   const n = stack(parent, x, y, w, h, { name: 'Badge ' + textStr, fill: tone, radius: RADIUS.pill,
     row: true, padH: 10, gap: 0, auto: false });
-  n.layoutMode = 'HORIZONTAL'; n.primaryAxisSizingMode = 'FIXED'; n.counterAxisSizingMode = 'FIXED';
-  n.primaryAxisAlignItems = 'CENTER'; n.counterAxisAlignItems = 'CENTER';
+  S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisSizingMode', 'FIXED'); S(n, 'counterAxisSizingMode', 'FIXED');
+  S(n, 'primaryAxisAlignItems', 'CENTER'); S(n, 'counterAxisAlignItems', 'CENTER');
   label(n, textStr, 0, 0, w, { variant: 'small', bold: true, tone: textTone, center: true, h });
   return w;
 }
@@ -149,6 +155,7 @@ function blockHeight(b) {
   }
 }
 function drawBlock(parent, b, x, y, w) {
+  STAGE = 'block:' + b.t + '(' + (b.text || b.title || '') + ')';
   const h = blockHeight(b);
   if (b.t === 'title') label(parent, b.text, x, y, w, { variant: 'h1' });
   else if (b.t === 'h1') label(parent, b.text, x, y, w, { variant: 'h1' });
@@ -164,16 +171,16 @@ function drawBlock(parent, b, x, y, w) {
       : v === 'danger' ? '#FFFFFF' : v === 'accent' ? '#FFFFFF' : 'onPrimary';
     const n = stack(parent, x, y, w, h, { name: 'Button · ' + b.text, fill, radius: RADIUS.md,
       stroke: v === 'outline' ? 'border' : undefined, auto: false });
-    n.layoutMode = 'HORIZONTAL'; n.primaryAxisSizingMode = 'FIXED'; n.counterAxisSizingMode = 'FIXED';
-    n.primaryAxisAlignItems = 'CENTER'; n.counterAxisAlignItems = 'CENTER';
+    S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisSizingMode', 'FIXED'); S(n, 'counterAxisSizingMode', 'FIXED');
+    S(n, 'primaryAxisAlignItems', 'CENTER'); S(n, 'counterAxisAlignItems', 'CENTER');
     label(n, b.text, 0, 0, w, { variant: 'bodyStrong', tone, center: true, h });
   } else if (b.t === 'input') {
     let cy = y;
     if (b.label) { label(parent, b.label, x, cy, w, { variant: 'caption', bold: true }); cy += 22; }
     const n = stack(parent, x, cy, w, 52, { name: 'Input · ' + (b.label || b.placeholder),
       fill: 'card', stroke: b.error ? 'danger' : 'border', radius: RADIUS.md, auto: false });
-    n.layoutMode = 'HORIZONTAL'; n.primaryAxisSizingMode = 'FIXED'; n.counterAxisSizingMode = 'FIXED';
-    n.counterAxisAlignItems = 'CENTER'; n.paddingLeft = 14; n.paddingRight = 14;
+    S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisSizingMode', 'FIXED'); S(n, 'counterAxisSizingMode', 'FIXED');
+    S(n, 'counterAxisAlignItems', 'CENTER'); S(n, 'paddingLeft', 14); S(n, 'paddingRight', 14);
     label(n, b.value || b.placeholder || '', 0, 0, w - 28,
       { variant: 'body', tone: b.value ? 'text' : 'textMuted', h: 22 });
     if (b.suffix) label(n, b.suffix, w - 60, 0, 46, { variant: 'caption', tone: 'textMuted', right: true, h: 22 });
@@ -194,7 +201,7 @@ function drawBlock(parent, b, x, y, w) {
       const n = stack(parent, x + i * (sw + 4), y, sw, 44, { name: 'Segment ' + it,
         fill: active ? 'card' : undefined, radius: RADIUS.md,
         stroke: active ? 'border' : undefined, auto: false });
-      n.layoutMode = 'HORIZONTAL'; n.primaryAxisAlignItems = 'CENTER'; n.counterAxisAlignItems = 'CENTER';
+      S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisAlignItems', 'CENTER'); S(n, 'counterAxisAlignItems', 'CENTER');
       label(n, it, 0, 0, sw, { variant: 'bodyStrong', tone: active ? 'text' : 'textMuted', center: true, h: 22 });
     });
   } else if (b.t === 'chips') {
@@ -206,7 +213,7 @@ function drawBlock(parent, b, x, y, w) {
       const n = stack(parent, cx, cy, cw, 34, { name: 'Chip ' + it,
         fill: selected ? 'accentSoft' : 'card', stroke: selected ? 'accent' : 'border',
         radius: RADIUS.pill, auto: false });
-      n.layoutMode = 'HORIZONTAL'; n.primaryAxisAlignItems = 'CENTER'; n.counterAxisAlignItems = 'CENTER';
+      S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisAlignItems', 'CENTER'); S(n, 'counterAxisAlignItems', 'CENTER');
       label(n, it, 0, 0, cw, { variant: 'small', bold: selected,
         tone: selected ? 'accent' : 'text', center: true, h: 18 });
       cx += cw + 8;
@@ -214,15 +221,15 @@ function drawBlock(parent, b, x, y, w) {
   } else if (b.t === 'gauge') {
     const cx = x + w / 2, cy = y + 104, r = 82;
     const outer = figma.createEllipse();
-    outer.name = 'BMI ring track'; outer.x = cx - r; outer.y = cy - r; outer.resize(r * 2, r * 2);
-    outer.fills = solid('border');
-    outer.arcData = { startingAngle: -Math.PI / 2, endingAngle: Math.PI * 1.5, innerRadius: 0.78 };
+    S(outer, 'name', 'BMI ring track'); S(outer, 'x', cx - r); S(outer, 'y', cy - r); outer.resize(r * 2, r * 2);
+    S(outer, 'fills', solid('border'));
+    S(outer, 'arcData', { startingAngle: -Math.PI / 2, endingAngle: Math.PI * 1.5, innerRadius: 0.78 });
     parent.appendChild(outer);
     const pct = Math.min(0.95, Math.max(0.15, (b.pct || 0.72)));
     const arc = figma.createEllipse();
-    arc.name = 'BMI ring progress'; arc.x = cx - r; arc.y = cy - r; arc.resize(r * 2, r * 2);
-    arc.fills = solid(col(b.tone || 'secondary'));
-    arc.arcData = { startingAngle: -Math.PI / 2, endingAngle: -Math.PI / 2 + Math.PI * 2 * pct, innerRadius: 0.78 };
+    S(arc, 'name', 'BMI ring progress'); S(arc, 'x', cx - r); S(arc, 'y', cy - r); arc.resize(r * 2, r * 2);
+    S(arc, 'fills', solid(col(b.tone || 'secondary')));
+    S(arc, 'arcData', { startingAngle: -Math.PI / 2, endingAngle: -Math.PI / 2 + Math.PI * 2 * pct, innerRadius: 0.78 });
     parent.appendChild(arc);
     label(parent, b.value || '27.7', cx - 70, cy - 30, 140,
       { variant: 'metric', tone: b.tone || 'secondary', center: true, h: 50 });
@@ -272,8 +279,8 @@ function drawBlock(parent, b, x, y, w) {
   } else if (b.t === 'listrow') {
     const n = stack(parent, x, y, w, h, { name: 'ListRow · ' + (b.title || ''),
       fill: 'card', stroke: 'border', radius: RADIUS.md, auto: false });
-    n.layoutMode = 'HORIZONTAL'; n.primaryAxisSizingMode = 'FIXED'; n.counterAxisSizingMode = 'FIXED';
-    n.counterAxisAlignItems = 'CENTER'; n.paddingLeft = 12; n.paddingRight = 12;
+    S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisSizingMode', 'FIXED'); S(n, 'counterAxisSizingMode', 'FIXED');
+    S(n, 'counterAxisAlignItems', 'CENTER'); S(n, 'paddingLeft', 12); S(n, 'paddingRight', 12);
     rect(n, 0, 9, 44, 44, { fill: b.tone || 'primarySoft', radius: RADIUS.sm });
     const tx = stack(n, 56, 0, w - 100, h, { auto: false });
     label(tx, b.title || '', 0, 13, w - 100, { variant: 'bodyStrong' });
@@ -677,11 +684,12 @@ const SCREENS = [
 
 /* ======================= GENERATOR ======================= */
 async function deleteOldPages() {
+  STAGE = 'deleteOldPages';
   const names = new Set(['DHA / Design System', 'DHA / 01 Root & Layouts', 'DHA / 02 Auth',
     'DHA / 03 Onboarding', 'DHA / 04 Main tabs', 'DHA / 05 Standalone']);
   const isOurs = (p) => names.has(p.name) || p.name.startsWith('DHA / Dark ·');
   let safe = figma.root.children.find((p) => !isOurs(p));
-  if (!safe) { safe = figma.createPage(); safe.name = 'Page 1'; }
+  if (!safe) { safe = figma.createPage(); S(safe, 'name', 'Page 1'); }
   if (figma.currentPage && isOurs(figma.currentPage)) await figma.setCurrentPageAsync(safe);
   for (let i = figma.root.children.length - 1; i >= 0; i--) {
     const p = figma.root.children[i];
@@ -689,28 +697,31 @@ async function deleteOldPages() {
   }
 }
 async function loadFonts() {
+  STAGE = 'loadFonts';
   try { await figma.loadFontAsync(fontRegular); await figma.loadFontAsync(fontBold); }
   catch (e) { fontRegular = { family: 'Roboto', style: 'Regular' }; fontBold = { family: 'Roboto', style: 'Bold' };
     await figma.loadFontAsync(fontRegular); await figma.loadFontAsync(fontBold); }
 }
 function createStyles() {
+  STAGE = 'createStyles';
   Object.keys(PALETTES.light).forEach((key) => {
     ['light', 'dark'].forEach((mode) => {
       const s = figma.createPaintStyle();
-      s.name = 'DHA/' + mode[0].toUpperCase() + mode.slice(1) + '/' + key;
-      s.paints = solid(PALETTES[mode][key]);
+      S(s, 'name', 'DHA/' + mode[0].toUpperCase() + mode.slice(1) + '/' + key);
+      S(s, 'paints', solid(PALETTES[mode][key]));
     });
   });
   Object.keys(TYPO).forEach((key) => {
     const st = figma.createTextStyle();
-    st.name = 'DHA/Type/' + key;
-    st.fontName = (TYPO[key].bold) ? fontBold : fontRegular;
-    st.fontSize = TYPO[key].size;
-    st.fills = solid(P.text);
+    S(st, 'name', 'DHA/Type/' + key);
+    S(st, 'fontName', (TYPO[key].bold) ? fontBold : fontRegular);
+    S(st, 'fontSize', TYPO[key].size);
+    S(st, 'fills', solid(P.text));
   });
 }
 async function buildDesignSystem() {
-  const page = figma.createPage(); page.name = 'DHA / Design System';
+  STAGE = 'buildDesignSystem';
+  const page = figma.createPage(); S(page, 'name', 'DHA / Design System');
   await figma.setCurrentPageAsync(page);
   createStyles();
   let y = 40;
@@ -746,19 +757,19 @@ async function buildDesignSystem() {
   const cmBox = stack(page, 40, y, 760, 220, { name: 'Core components', fill: 'card', stroke: 'border',
     radius: RADIUS.lg, pad: 18, auto: false });
   label(cmBox, 'CORE COMPONENTS (editable masters)', 0, 8, 720, { variant: 'h3' });
-  const btn = figma.createComponent(); btn.name = 'Button / Primary'; btn.resize(180, 52);
-  btn.fills = solid(P.primary); btn.cornerRadius = RADIUS.md;
+  const btn = figma.createComponent(); S(btn, 'name', 'Button / Primary'); btn.resize(180, 52);
+  S(btn, 'fills', solid(P.primary)); S(btn, 'cornerRadius', RADIUS.md);
   label(btn, 'My advice', 0, 0, 180, { variant: 'bodyStrong', tone: 'onPrimary', center: true, h: 52 });
-  cmBox.appendChild(btn); btn.x = 18; btn.y = 50;
-  const cd = figma.createComponent(); cd.name = 'Card'; cd.resize(200, 92);
-  cd.fills = solid(P.card); cd.strokes = solid(P.border); cd.cornerRadius = RADIUS.lg;
+  cmBox.appendChild(btn); S(btn, 'x', 18); S(btn, 'y', 50);
+  const cd = figma.createComponent(); S(cd, 'name', 'Card'); cd.resize(200, 92);
+  S(cd, 'fills', solid(P.card)); S(cd, 'strokes', solid(P.border)); S(cd, 'cornerRadius', RADIUS.lg);
   label(cd, 'Card title', 14, 16, 170, { variant: 'h3' });
   label(cd, 'Clean Vitality · radius 18', 14, 48, 170, { variant: 'small', tone: 'textMuted' });
-  cmBox.appendChild(cd); cd.x = 220; cd.y = 50;
-  const inp = figma.createComponent(); inp.name = 'Input'; inp.resize(200, 52);
-  inp.fills = solid(P.card); inp.strokes = solid(P.border); inp.cornerRadius = RADIUS.md;
+  cmBox.appendChild(cd); S(cd, 'x', 220); S(cd, 'y', 50);
+  const inp = figma.createComponent(); S(inp, 'name', 'Input'); inp.resize(200, 52);
+  S(inp, 'fills', solid(P.card)); S(inp, 'strokes', solid(P.border)); S(inp, 'cornerRadius', RADIUS.md);
   label(inp, 'you@example.com', 14, 0, 172, { variant: 'body', tone: 'textMuted', h: 52 });
-  cmBox.appendChild(inp); inp.x = 442; inp.y = 50;
+  cmBox.appendChild(inp); S(inp, 'x', 442); S(inp, 'y', 50);
   pill(cmBox, 18, 124, 'Budget', 'primarySoft', 'primary');
   pill(cmBox, 110, 124, 'Rule-based', 'accentSoft', 'accent');
   pill(cmBox, 230, 124, 'Premium', 'secondarySoft', 'secondary');
@@ -766,11 +777,12 @@ async function buildDesignSystem() {
 }
 
 function buildScreen(spec, suffix) {
+  STAGE = 'screen:' + spec.name;
   const frame = figma.createFrame();
-  frame.name = spec.name + suffix;
+  S(frame, 'name', spec.name + suffix);
   frame.resize(W, H);
-  frame.fills = solid(P.background);
-  frame.clipsContent = true;
+  S(frame, 'fills', solid(P.background));
+  S(frame, 'clipsContent', true);
   frame.setPluginData('route', spec.route);
   frame.setPluginData('file', spec.file);
   frame.setPluginData('role', spec.role);
@@ -800,7 +812,7 @@ async function generate(withDark) {
     for (const spec of SCREENS.filter((s) => s.page === n)) {
       const f = buildScreen(spec, '');
       pages[spec.page].appendChild(f);
-      f.x = x; f.y = 0;
+      S(f, 'x', x); S(f, 'y', 0);
       f.setPluginData('mode', 'light');
       count++;
       x += W + 60;
@@ -808,13 +820,13 @@ async function generate(withDark) {
   }
   if (withDark) {
     P = PALETTES.dark;
-    const darkPage = figma.createPage(); darkPage.name = 'DHA / Dark · 22 screens';
+    const darkPage = figma.createPage(); S(darkPage, 'name', 'DHA / Dark · 22 screens');
     await figma.setCurrentPageAsync(darkPage);
     let dx = 0;
     SCREENS.forEach((spec) => {
       const f = buildScreen(spec, ' · dark');
       darkPage.appendChild(f);
-      f.x = dx; f.y = 0; dx += W + 60;
+      S(f, 'x', dx); S(f, 'y', 0); dx += W + 60;
       f.setPluginData('mode', 'dark');
     });
     count += SCREENS.length;
@@ -822,13 +834,16 @@ async function generate(withDark) {
   P = PALETTES.light;
   await figma.setCurrentPageAsync(pages['DHA / 02 Auth']);
   figma.notify('DHA: ' + count + ' screens + design system created');
-  figma.ui.postMessage({ type: 'done', count });
+  figma.ui.postMessage({ type: 'done', count, warnings: WARNINGS.slice(0, 10) });
 }
 
 figma.showUI(__html__, { width: 320, height: 330, themeColors: true });
 figma.ui.onmessage = async (msg) => {
   if (msg.type === 'generate') {
     try { await generate(Boolean(msg.dark)); }
-    catch (err) { figma.ui.postMessage({ type: 'error', message: String(err && err.message || err) }); }
+    catch (err) {
+      const detail = String(err && err.message || err) + ' @ ' + STAGE + (WARNINGS.length ? ' | ' + WARNINGS.slice(-3).join(' | ') : '');
+      figma.ui.postMessage({ type: 'error', message: detail });
+    }
   }
 };
