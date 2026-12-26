@@ -141,8 +141,10 @@ function drawBlock(parent, b, w) {
   if (t === 'title' || t === 'h1') txt(parent, b.text, { variant: 'h1', center: !!b.center });
   else if (t === 'h2') txt(parent, b.text, { variant: 'h2', center: !!b.center });
   else if (t === 'h3') txt(parent, b.text, { variant: 'h3', center: !!b.center });
-  else if (t === 'body' || t === 'caption' || t === 'small')
-    txt(parent, b.text, { variant: t, tone: b.tone || 'textMuted', bold: b.bold, center: b.center });
+  else if (t === 'body' || t === 'caption' || t === 'small') {
+    const link = txt(parent, b.text, { variant: t, tone: b.tone || 'textMuted', bold: b.bold, center: b.center });
+    if (b.nav) link.setPluginData('dhaHotspot', b.nav);
+  }
 
   else if (t === 'button') {
     const v = b.variant || 'primary';
@@ -153,6 +155,7 @@ function drawBlock(parent, b, w) {
     const n = box(parent, { name: 'Button · ' + b.text, row: true, w, h: b.sm ? 44 : 52,
       fill, radius: RADIUS.md, stroke: v === 'outline' ? 'border' : undefined,
       middle: true, centerBoth: true, sizing: ['FIXED', 'FIXED'] });
+    n.setPluginData('dhaHotspot', b.text);
     txt(n, b.text, { variant: 'bodyStrong', tone, center: true });
   }
 
@@ -166,7 +169,10 @@ function drawBlock(parent, b, w) {
     if (b.suffix) txt(n, b.suffix, { variant: 'caption', tone: 'textMuted', right: true, hug: true });
   }
 
-  else if (t === 'badge') pill(parent, b.text, b.tone || 'primarySoft', b.textTone || 'primary');
+  else if (t === 'badge') {
+    const p = pill(parent, b.text, b.tone || 'primarySoft', b.textTone || 'primary');
+    p.setPluginData('dhaHotspot', b.nav || ('BADGE:' + b.text));
+  }
 
   else if (t === 'divider') rule(parent, w, 1, 'border');
 
@@ -187,6 +193,7 @@ function drawBlock(parent, b, w) {
       const seg = box(n, { name: 'Segment ' + it, row: true, h: 36, fill: active ? 'card' : undefined,
         stroke: active ? 'border' : undefined, radius: RADIUS.sm, centerBoth: true,
         sizing: ['FIXED', 'FIXED'], fillW: true });
+      seg.setPluginData('dhaHotspot', 'SEG:' + it);
       txt(seg, it, { variant: 'bodyStrong', tone: active ? 'text' : 'textMuted', center: true });
     });
   }
@@ -199,6 +206,7 @@ function drawBlock(parent, b, w) {
       const chip = box(n, { name: 'Chip ' + it, row: true, h: 34, padH: 12,
         fill: selected ? 'accentSoft' : 'card', stroke: selected ? 'accent' : 'border',
         radius: RADIUS.pill, middle: true, sizing: ['HUG', 'FIXED'] });
+      chip.setPluginData('dhaHotspot', 'CHIP:' + it);
       txt(chip, it, { variant: 'small', bold: selected, tone: selected ? 'accent' : 'text', hug: true });
     });
   }
@@ -283,6 +291,7 @@ function drawBlock(parent, b, w) {
     const n = box(parent, { name: 'ListRow · ' + (b.title || ''), row: true, w, h: 62,
       fill: 'card', stroke: 'border', radius: RADIUS.md, padH: 12, gap: 12,
       middle: true, sizing: ['FIXED', 'FIXED'] });
+    n.setPluginData('dhaHotspot', b.title || '');
     box(n, { name: 'Icon tile', layout: false, w: 44, h: 44, fill: b.tone || 'primarySoft', radius: RADIUS.sm });
     const tx = box(n, { name: 'Text', gap: 2, sizing: ['AUTO', 'FIXED'], fillW: true });
     txt(tx, b.title || '', { variant: 'bodyStrong' });
@@ -293,6 +302,7 @@ function drawBlock(parent, b, w) {
   else if (t === 'note') {
     const n = box(parent, { name: 'Inline notice', pad: 12,
       fill: b.tone || 'warningSoft', radius: RADIUS.md, sizing: ['AUTO', 'FIXED'] });
+    n.setPluginData('dhaHotspot', b.nav || ('NOTE:' + b.text));
     txt(n, b.text, { variant: 'small' });
   }
 }
@@ -305,6 +315,7 @@ function tabBar(parent, active) {
   tabs.forEach((tb, i) => {
     const on = i === active;
     const cell = box(n, { name: 'Tab ' + tb[0], gap: 5, centerBoth: true, fillW: true });
+    cell.setPluginData('dhaHotspot', 'TAB:' + tb[0]);
     box(cell, { name: 'Icon ' + tb[1], layout: false, w: 22, h: 22, fill: on ? 'primary' : 'border', radius: 11 });
     txt(cell, tb[0], { variant: 'small', bold: on, tone: on ? 'primary' : 'tabBarInactive', center: true });
   });
@@ -423,8 +434,8 @@ const SCREENS = [
       { t: 'input', label: 'Email address', placeholder: 'you@example.com' },
       { t: 'input', label: 'Password', placeholder: 'Your password' },
       { t: 'button', text: 'Sign in' },
-      { t: 'body', text: 'Forgot password?', tone: 'primary', bold: true, center: true },
-      { t: 'body', text: 'New to DHA? Create an account', tone: 'textMuted', center: true },
+      { t: 'body', text: 'Forgot password?', tone: 'primary', bold: true, center: true, nav: 'forgot-password.tsx' },
+      { t: 'body', text: 'New to DHA? Create an account', tone: 'textMuted', center: true, nav: 'register.tsx' },
     ]},
   { page: 'DHA / 02 Auth', name: 'verify-2fa.tsx', route: '/(auth)/verify-2fa', file: 'src/app/(auth)/verify-2fa.tsx',
     role: 'Second-factor gate: validates a 6-digit hashed, single-use OTP (5-min TTL, 5 attempts).',
@@ -584,7 +595,7 @@ const SCREENS = [
       { t: 'h3', text: 'Weight log' },
       { t: 'listrow', title: '79.5 kg · BMI 26.9', sub: 'Overweight · today', tone: 'primarySoft' },
       { t: 'listrow', title: '82 kg · BMI 27.7', sub: 'Overweight · earlier', tone: 'primarySoft' },
-      { t: 'note', text: 'Free plan shows 5 BMI entries. Upgrade for full history.', tone: 'secondarySoft' },
+      { t: 'note', text: 'Free plan shows 5 BMI entries. Upgrade for full history.', tone: 'secondarySoft', nav: 'subscription.tsx' },
     ], tab: 2 },
   { page: 'DHA / 04 Main tabs', name: '(tabs)/profile.tsx', route: '/(tabs)/profile',
     file: 'src/app/(tabs)/profile.tsx',
@@ -679,9 +690,7 @@ const SCREENS = [
 /* ======================= GENERATOR ======================= */
 async function deleteOldPages() {
   STAGE = 'deleteOldPages';
-  const names = new Set(['DHA / Design System', 'DHA / 01 Root & Layouts', 'DHA / 02 Auth',
-    'DHA / 03 Onboarding', 'DHA / 04 Main tabs', 'DHA / 05 Standalone']);
-  const isOurs = (p) => names.has(p.name) || p.name.startsWith('DHA / Dark ·');
+  const isOurs = (p) => p.name.startsWith('DHA /');
   let safe = figma.root.children.find((p) => !isOurs(p));
   if (!safe) { safe = figma.createPage(); S(safe, 'name', 'Page 1'); }
   if (figma.currentPage && isOurs(figma.currentPage)) await figma.setCurrentPageAsync(safe);
@@ -803,29 +812,115 @@ function buildScreen(spec, suffix) {
   return frame;
 }
 
+/* --------------------- PROTOTYPE NAVIGATION MAP ---------------------
+ * Key: "<screen short name>|<hotspot label>" or "<hotspot label>" (global).
+ * Every destination is a top-level frame on the same prototype page.
+ * -------------------------------------------------------------------- */
+const ROUTES = {
+  'welcome.tsx|Create my account': 'register.tsx',
+  'welcome.tsx|I already have an account': 'login.tsx',
+  'register.tsx|Create account': 'verify-2fa.tsx',
+  'login.tsx|Sign in': 'verify-2fa.tsx',
+  'login.tsx|forgot-password.tsx': 'forgot-password.tsx',
+  'login.tsx|register.tsx': 'register.tsx',
+  'verify-2fa.tsx|Verify and continue': 'health.tsx',
+  'forgot-password.tsx|Send reset link': 'login.tsx',
+  'forgot-password.tsx|Back to sign in': 'login.tsx',
+  'health.tsx|Continue': 'medical.tsx',
+  'medical.tsx|Continue': 'location.tsx',
+  'medical.tsx|None of these apply to me': 'location.tsx',
+  'location.tsx|Finish & generate my advice': 'result.tsx',
+  'result.tsx|Go to my dashboard': '(tabs)/index.tsx',
+  'result.tsx|See plans': 'subscription.tsx',
+  'result.tsx|Start over': 'health.tsx',
+  'result.tsx|BADGE:Premium · 7-day meal plan': 'subscription.tsx',
+  '(tabs)/index.tsx|+ Log weight': 'log-weight.tsx',
+  '(tabs)/index.tsx|My advice': '(tabs)/advice.tsx',
+  '(tabs)/advice.tsx|SEG:Exercise': '(tabs)/advice.tsx',
+  '(tabs)/history.tsx|subscription.tsx': 'subscription.tsx',
+  '(tabs)/profile.tsx|Edit metrics': 'health.tsx',
+  '(tabs)/profile.tsx|Medical history': 'medical.tsx',
+  '(tabs)/profile.tsx|Location & budget': 'location.tsx',
+  '(tabs)/profile.tsx|Upload a document': 'settings.tsx',
+  '(tabs)/profile.tsx|Settings & privacy': 'settings.tsx',
+  '(tabs)/profile.tsx|Sign out': 'welcome.tsx',
+  'log-weight.tsx|Save entry': '(tabs)/index.tsx',
+  'subscription.tsx|I have approved the payment': '(tabs)/index.tsx',
+  'settings.tsx|Sign out': 'welcome.tsx',
+  'settings.tsx|Two-factor authentication': 'verify-2fa.tsx',
+  'settings.tsx|Change password': 'forgot-password.tsx',
+  '+not-found.tsx|Go home': '(tabs)/index.tsx',
+  '(auth)/_layout|welcome.tsx': 'welcome.tsx',
+  '(auth)/_layout|register.tsx': 'register.tsx',
+  '(auth)/_layout|login.tsx': 'login.tsx',
+  '(auth)/_layout|verify-2fa.tsx': 'verify-2fa.tsx',
+  '(auth)/_layout|forgot-password.tsx': 'forgot-password.tsx',
+  'TAB:Today': '(tabs)/index.tsx',
+  'TAB:Advice': '(tabs)/advice.tsx',
+  'TAB:History': '(tabs)/history.tsx',
+  'TAB:Profile': '(tabs)/profile.tsx',
+};
+
 async function generate(withDark) {
+  STAGE = 'init'; WARNINGS.length = 0;
   if (typeof figma.loadAllPagesAsync === 'function') await figma.loadAllPagesAsync();
   await loadFonts();
   await deleteOldPages();
   P = PALETTES.light;
   await buildDesignSystem();
-  const pageOrder = ['DHA / 01 Root & Layouts', 'DHA / 02 Auth', 'DHA / 03 Onboarding',
-    'DHA / 04 Main tabs', 'DHA / 05 Standalone'];
-  const pages = {};
-  pageOrder.forEach((n) => { pages[n] = figma.createPage(); pages[n].name = n; });
-  let count = 0;
-  for (const n of pageOrder) {
-    await figma.setCurrentPageAsync(pages[n]);
-    let x = 0;
-    for (const spec of SCREENS.filter((s) => s.page === n)) {
+
+  // All 22 editable screens on ONE page, so every prototype connection
+  // has a valid top-level destination frame on the same page.
+  const proto = figma.createPage(); S(proto, 'name', 'DHA / ▶ Clickable Prototype');
+  await figma.setCurrentPageAsync(proto);
+  const groups = [];
+  SCREENS.forEach((s) => { if (!groups.includes(s.page)) groups.push(s.page); });
+  const frames = {};
+  let row = 0;
+  for (const g of groups) {
+    const hdr = txt(proto, g.replace('DHA / ', ''), { variant: 'h2', tone: 'textMuted' });
+    S(hdr, 'x', 0); S(hdr, 'y', row * (H + 140) - 44); hdr.resize(600, 30);
+    let col = 0;
+    for (const spec of SCREENS.filter((s) => s.page === g)) {
       const f = buildScreen(spec, '');
-      pages[spec.page].appendChild(f);
-      S(f, 'x', x); S(f, 'y', 0);
+      proto.appendChild(f);
+      S(f, 'x', col * (W + 60)); S(f, 'y', row * (H + 140));
       f.setPluginData('mode', 'light');
-      count++;
-      x += W + 60;
+      frames[spec.name.split(' · ')[0]] = f;
+      col++;
+    }
+    row++;
+  }
+
+  // Wire native Figma prototype interactions (On click -> Navigate to).
+  STAGE = 'wirePrototype';
+  let wired = 0;
+  for (const spec of SCREENS) {
+    const short = spec.name.split(' · ')[0];
+    const f = frames[short];
+    const hs = (typeof f.findAllWithCriteria === 'function')
+      ? f.findAllWithCriteria({ types: ['FRAME', 'TEXT'] })
+      : f.findAll(() => true);
+    for (const h of hs) {
+      const label = (typeof h.getPluginData === 'function') && h.getPluginData('dhaHotspot');
+      if (!label) continue;
+      const destName = ROUTES[short + '|' + label] || ROUTES[label];
+      if (!destName || !frames[destName]) continue;
+      try {
+        await h.setReactionsAsync([{
+          trigger: { type: 'ON_CLICK' },
+          actions: [{
+            type: 'NODE', destinationId: frames[destName].id, navigation: 'NAVIGATE',
+            transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 },
+          }],
+        }]);
+        wired++;
+      } catch (e) { WARNINGS.push('reaction ' + short + '|' + label + ': ' + String(e && e.message || e)); }
     }
   }
+  try { proto.flowStartingPoints = [{ nodeId: frames['welcome.tsx'].id, name: 'DHA · full app flow' }]; }
+  catch (e) { WARNINGS.push('flowStartingPoints: ' + String(e && e.message || e)); }
+
   if (withDark) {
     P = PALETTES.dark;
     const darkPage = figma.createPage(); S(darkPage, 'name', 'DHA / Dark · 22 screens');
@@ -837,12 +932,11 @@ async function generate(withDark) {
       S(f, 'x', dx); S(f, 'y', 0); dx += W + 60;
       f.setPluginData('mode', 'dark');
     });
-    count += SCREENS.length;
   }
   P = PALETTES.light;
-  await figma.setCurrentPageAsync(pages['DHA / 02 Auth']);
-  figma.notify('DHA: ' + count + ' screens + design system created');
-  figma.ui.postMessage({ type: 'done', count, warnings: WARNINGS.slice(0, 10) });
+  await figma.setCurrentPageAsync(proto);
+  figma.notify('DHA: ' + SCREENS.length + ' editable screens · ' + wired + ' prototype clicks');
+  figma.ui.postMessage({ type: 'done', count: SCREENS.length, wired, warnings: WARNINGS.slice(0, 10) });
 }
 
 figma.showUI(__html__, { width: 320, height: 330, themeColors: true });

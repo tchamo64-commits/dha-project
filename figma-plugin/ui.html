@@ -17,29 +17,30 @@
 </head>
 <body>
 <div class="card">
-  <h1>DHA · Design System &amp; 22 Screens</h1>
-  <p>Generates editable Figma pages from <b>src/constants/theme.ts</b> and the 22 routes in <b>src/app/</b>.</p>
+  <h1>DHA · Clickable Prototype &amp; Design System</h1>
+  <p>Builds all <b>22 editable screens</b> from <b>src/app/</b> on one page, wired with native Figma prototype clicks so you can press <b>Play</b> and tap through the app.</p>
   <ul>
-    <li><b>DHA / Design System</b> — light + dark colour styles, typography, components</li>
-    <li><b>DHA / 01 Root</b>, <b>02 Auth</b>, <b>03 Onboarding</b>, <b>04 Tabs</b>, <b>05 Standalone</b> — 22 screens (390 × 844)</li>
+    <li><b>DHA / ▶ Clickable Prototype</b> — 22 editable frames + ~45 tap connections (starts at welcome.tsx)</li>
+    <li><b>DHA / Design System</b> — light + dark colour styles, typography, master components</li>
+    <li>Press <b>▶ Play</b> (top-right) in Figma to click through the full flow</li>
   </ul>
   <label><input type="checkbox" id="dark" /> Also generate a dark-mode screen set</label>
-  <button id="go">Generate DHA designs</button>
+  <button id="go">Generate clickable prototype</button>
   <div id="status"></div>
 </div>
 <script>
   document.getElementById('go').onclick = () => {
     const btn = document.getElementById('go');
     btn.disabled = true;
-    document.getElementById('status').textContent = 'Creating pages and frames…';
+    document.getElementById('status').textContent = 'Building screens and wiring prototype clicks…';
     parent.postMessage({ pluginMessage: { type: 'generate', dark: document.getElementById('dark').checked } }, '*');
   };
   window.onmessage = (e) => {
     const m = e.data.pluginMessage;
     if (m && m.type === 'done') {
       const w = m.warnings || [];
-      document.getElementById('status').textContent = 'Done: ' + m.count + ' screens created.'
-        + (w.length ? ' (' + w.length + ' cosmetic property warnings — see console)' : '');
+      document.getElementById('status').textContent = 'Done: ' + m.count + ' editable screens · ' + m.wired + ' prototype clicks wired.'
+        + (w.length ? ' (' + w.length + ' warnings — see console)' : '');
       document.getElementById('go').disabled = false;
     }
     if (m && m.type === 'error') {
