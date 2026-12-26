@@ -1,32 +1,38 @@
-import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { Redirect } from 'expo-router';
-import { useAuth } from '@/context/AuthContext';
-import { useAppTheme } from '@/context/ThemeContext';
-import { AppText } from '@/components/ui/AppText';
-import { spacing } from '@/constants/theme';
+import { View, Text, StyleSheet } from "react-native";
 
-/**
- * Entry gate.
- * Splash → welcome/onboarding/tabs depending on session state (Appendix B flow).
- */
-export default function IndexScreen() {
-  const { initializing, user, profile, pendingTwoFactor } = useAuth();
-  const { colors } = useAppTheme();
-
-  if (initializing) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator color={colors.primary} size="large" />
-        <AppText variant="caption" tone="muted" style={{ marginTop: spacing.md }}>
-          Loading your health profile…
-        </AppText>
+export default function HealthApp() {
+  return (
+    <View style={styles.container}>
+      {/* Header Card */}
+      <View style={styles.card}>
+        <Text style={styles.title}>Digital Health Assistant</Text>
+        <Text style={styles.subtitle}>Track your BMI & Nutrition</Text>
       </View>
-    );
-  }
-
-  if (pendingTwoFactor) return <Redirect href="/(auth)/verify-2fa" />;
-  if (!user) return <Redirect href="/(auth)/welcome" />;
-  if (!profile?.onboardingComplete) return <Redirect href="/onboarding/health" />;
-  return <Redirect href="/(tabs)" />;
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#F4F7F6", // Light greyish background
+    padding: 20, // Adds space around the edges
+    justifyContent: "center",
+  },
+  card: {
+    backgroundColor: "#2D6A4F", // Green card background
+    padding: 20,
+    borderRadius: 15, // Rounds the corners of the box
+    elevation: 4, // Adds a shadow (Android)
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#FFFFFF",
+  },
+  subtitle: {
+    fontSize: 14,
+    color: "#D8F3DC", // Soft light green text
+    marginTop: 5,
+  },
+});

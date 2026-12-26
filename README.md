@@ -8,7 +8,6 @@ Built from the *DHA Software Requirements Specification v1.0* and the *Clean Vit
 
 > **Repository layout**
 > - **Repository root** — the production app described in this README (Expo SDK 58 + Expo Router).
-> - **`dha-app/`** — the earlier draft, kept for reference only. It is not maintained and not built.
 >
 > **Firebase status:** wired to project **`dhaprojectbai`** (keys in `.env`). Authentication,
 > Firestore and Storage are **not enabled yet** in that project, so `EXPO_PUBLIC_FORCE_DEMO=true`
