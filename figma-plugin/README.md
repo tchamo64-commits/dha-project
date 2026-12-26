@@ -4,6 +4,9 @@ Generates **all 22 editable screens** from `src/app/` onto one Figma page and wi
 
 This local plugin exists because the Arena Figma connector is read/comment-only and cannot create frames on a canvas.
 
+## Your green brand logo
+`dha-logo.png` is the Clean Vitality green DHA mark (from `src/constants/theme.ts` colours). It is embedded in `code.js` and placed as an editable image layer on `welcome.tsx` and the Design System page — no external network needed. To swap the logo, replace `dha-logo.png` and regenerate `DHA_LOGO_B64` in `code.js`.
+
 ## Install & run (Figma Desktop)
 
 1. Open **Figma Desktop** (local plugins require the desktop app), create a new design file.
