@@ -780,6 +780,7 @@ function buildScreen(spec, suffix) {
 }
 
 async function generate(withDark) {
+  if (typeof figma.loadAllPagesAsync === 'function') await figma.loadAllPagesAsync();
   await loadFonts();
   deleteOldPages();
   P = PALETTES.light;
