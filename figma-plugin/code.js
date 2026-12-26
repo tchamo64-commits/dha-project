@@ -1,11 +1,14 @@
 /* ============================================================================
  * DHA — Design System & 22 Screens generator (Figma Plugin API, no network)
  * Source of truth: src/constants/theme.ts + the 22 routes in src/app/
- * Clean Vitality palette (light + dark), 390x844 frames, Auto Layout, editable.
+ * Clean Vitality palette (light + dark), 390x844 frames, true Auto Layout.
+ * Every flow container uses Figma Auto Layout + auto-height text, so blocks
+ * cannot overlap even when copy wraps onto extra lines.
  * ========================================================================== */
 
 const W = 390;
 const H = 844;
+const CW = W - 40; // content width inside screen padding
 
 const PALETTES = {
   light: {
@@ -48,11 +51,11 @@ let fontRegular = { family: 'Inter', style: 'Regular' };
 let fontBold = { family: 'Inter', style: 'Bold' };
 let STAGE = 'init';
 const WARNINGS = [];
+
 function S(o, k, v) {
   try { o[k] = v; }
   catch (e) { WARNINGS.push(STAGE + ' :: ' + ((o && o.type) || 'style') + '.' + k + ' -> ' + String(e && e.message || e)); }
 }
-
 const hex = (h) => {
   const n = parseInt(h.replace('#', ''), 16);
   return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255 };
@@ -60,258 +63,251 @@ const hex = (h) => {
 const solid = (h) => [{ type: 'SOLID', color: hex(h) }];
 const col = (name) => (P[name] && P[name].startsWith('#')) ? P[name] : (name && name.startsWith('#') ? name : P.text);
 
-function rect(parent, x, y, w, h, opts = {}) {
-  const n = figma.createRectangle();
-  S(n, 'name', opts.name || 'Box');
-  S(n, 'x', x); S(n, 'y', y); n.resize(w, h);
+function fillW(n) { S(n, 'layoutSizingHorizontal', 'FILL'); return n; }
+function fillAll(n) { S(n, 'layoutSizingHorizontal', 'FILL'); S(n, 'layoutSizingVertical', 'FILL'); return n; }
+
+/** Auto Layout frame. sizing = [primaryAxisSizingMode, counterAxisSizingMode]. */
+function box(parent, opts = {}) {
+  const n = figma.createFrame();
+  S(n, 'name', opts.name || 'Frame');
+  n.resize(opts.w || CW, opts.h || 40);
   S(n, 'fills', opts.fill ? solid(col(opts.fill)) : []);
   if (opts.stroke) { S(n, 'strokes', solid(col(opts.stroke))); S(n, 'strokeWeight', opts.strokeWeight || 1); }
-  if (opts.radius) S(n, 'cornerRadius', opts.radius);
-  if (opts.opacity !== undefined) S(n, 'opacity', opts.opacity);
+  if (opts.radius !== undefined) S(n, 'cornerRadius', opts.radius);
+  S(n, 'clipsContent', opts.clip === true);
+  if (opts.layout !== false) {
+    S(n, 'layoutMode', opts.row ? 'HORIZONTAL' : 'VERTICAL');
+    S(n, 'itemSpacing', opts.gap === undefined ? 8 : opts.gap);
+    if (opts.pad !== undefined) {
+      S(n, 'paddingTop', opts.pad); S(n, 'paddingBottom', opts.pad);
+      S(n, 'paddingLeft', opts.pad); S(n, 'paddingRight', opts.pad);
+    }
+    if (opts.padH !== undefined) { S(n, 'paddingLeft', opts.padH); S(n, 'paddingRight', opts.padH); }
+    if (opts.padV !== undefined) { S(n, 'paddingTop', opts.padV); S(n, 'paddingBottom', opts.padV); }
+    if (opts.sizing) { S(n, 'primaryAxisSizingMode', opts.sizing[0]); S(n, 'counterAxisSizingMode', opts.sizing[1]); }
+    else if (opts.row) { S(n, 'primaryAxisSizingMode', 'HUG'); S(n, 'counterAxisSizingMode', 'HUG'); }
+    else { S(n, 'primaryAxisSizingMode', 'AUTO'); S(n, 'counterAxisSizingMode', 'FIXED'); }
+    if (opts.middle) S(n, 'counterAxisAlignItems', 'CENTER');
+    if (opts.centerBoth) { S(n, 'primaryAxisAlignItems', 'CENTER'); S(n, 'counterAxisAlignItems', 'CENTER'); }
+    if (opts.wrap) { S(n, 'layoutWrap', 'WRAP'); S(n, 'counterAxisSpacing', opts.rowGap === undefined ? 8 : opts.rowGap); }
+  }
+  parent.appendChild(n);
+  if (opts.fillW) fillW(n);
+  if (opts.fillAll) fillAll(n);
+  if (opts.abs) { S(n, 'x', opts.abs[0]); S(n, 'y', opts.abs[1]); S(n, 'layoutPositioning', 'ABSOLUTE'); }
+  return n;
+}
+
+function rule(parent, w, h, fill, radius) {
+  const n = figma.createRectangle();
+  S(n, 'name', fill || 'Shape');
+  n.resize(w, h);
+  S(n, 'fills', fill ? solid(col(fill)) : []);
+  if (radius !== undefined) S(n, 'cornerRadius', radius);
   parent.appendChild(n);
   return n;
 }
-function label(parent, chars, x, y, w, opts = {}) {
+
+/** Auto-height text: Figma computes the height from wrapped lines. */
+function txt(parent, chars, opts = {}) {
   const ty = TYPO[opts.variant || 'body'] || TYPO.body;
   const n = figma.createText();
-  S(n, 'name', opts.name || chars.slice(0, 32));
+  const str = String(chars === undefined || chars === null ? '' : chars);
+  S(n, 'name', opts.name || str.slice(0, 32) || 'Text');
   S(n, 'fontName', (opts.bold || ty.bold) ? fontBold : fontRegular);
   S(n, 'fontSize', opts.size || ty.size);
-  S(n, 'characters', chars);
-  S(n, 'textAutoResize', 'NONE');
+  S(n, 'characters', str);
+  S(n, 'textAutoResize', opts.hug ? 'WIDTH_AND_HEIGHT' : 'HEIGHT');
   S(n, 'fills', solid(col(opts.tone || 'text')));
-  S(n, 'x', x); S(n, 'y', y);
-  if (w) n.resize(w, opts.h || ty.h);
   if (opts.center) S(n, 'textAlignHorizontal', 'CENTER');
   if (opts.right) S(n, 'textAlignHorizontal', 'RIGHT');
   parent.appendChild(n);
+  if (!opts.hug) { if (opts.w) n.resize(opts.w, ty.h); else S(n, 'layoutSizingHorizontal', 'FILL'); }
   return n;
-}
-function stack(parent, x, y, w, h, opts = {}) {
-  const n = figma.createFrame();
-  S(n, 'name', opts.name || 'Stack');
-  S(n, 'x', x); S(n, 'y', y); n.resize(w, h);
-  S(n, 'fills', opts.fill ? solid(col(opts.fill)) : []);
-  if (opts.stroke) { S(n, 'strokes', solid(col(opts.stroke))); S(n, 'strokeWeight', 1); }
-  if (opts.radius) S(n, 'cornerRadius', opts.radius);
-  if (opts.auto !== false) {
-    S(n, 'layoutMode', opts.row ? 'HORIZONTAL' : 'VERTICAL');
-    S(n, 'primaryAxisSizingMode', 'FIXED');
-    S(n, 'counterAxisSizingMode', 'FIXED');
-    S(n, 'itemSpacing', opts.gap === undefined ? SP.md : opts.gap);
-    S(n, 'paddingTop', opts.padV === undefined ? (opts.pad || 0) : opts.padV);
-    S(n, 'paddingBottom', opts.padV === undefined ? (opts.pad || 0) : opts.padV);
-    S(n, 'paddingLeft', opts.padH === undefined ? (opts.pad || 0) : opts.padH);
-    S(n, 'paddingRight', opts.padH === undefined ? (opts.pad || 0) : opts.padH);
-    S(n, 'clipsContent', false);
-  }
-  parent.appendChild(n);
-  return n;
-}
-function pill(parent, x, y, textStr, tone = 'primarySoft', textTone = 'primary', h = 26) {
-  const w = Math.min(180, Math.max(64, textStr.length * 7 + 22));
-  const n = stack(parent, x, y, w, h, { name: 'Badge ' + textStr, fill: tone, radius: RADIUS.pill,
-    row: true, padH: 10, gap: 0, auto: false });
-  S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisSizingMode', 'FIXED'); S(n, 'counterAxisSizingMode', 'FIXED');
-  S(n, 'primaryAxisAlignItems', 'CENTER'); S(n, 'counterAxisAlignItems', 'CENTER');
-  label(n, textStr, 0, 0, w, { variant: 'small', bold: true, tone: textTone, center: true, h });
-  return w;
 }
 
-/* ------------------------- block renderer ------------------------- */
-function blockHeight(b) {
-  switch (b.t) {
-    case 'title': return 34 * String(b.text || '').split('\n').length;
-    case 'h1': return 32 * String(b.text || '').split('\n').length;
-    case 'h2': return 27;
-    case 'h3': return 23;
-    case 'body': return 22;
-    case 'caption': return 18;
-    case 'small': return 16;
-    case 'button': return b.sm ? 44 : 52;
-    case 'input': return (b.label ? 22 : 0) + 52;
-    case 'badge': return 28;
-    case 'divider': return 1;
-    case 'spacer': return b.h || 8;
-    case 'step': return 34;
-    case 'segmented': return 44;
-    case 'chips': return Math.ceil(b.items.length / 3) * 38 + 6;
-    case 'gauge': return 220;
-    case 'chart': return 150;
-    case 'card': {
-      let h = (b.pad === undefined ? 16 : b.pad) * 2;
-      b.items.forEach((it, i) => { h += blockHeight(it) + (i ? (b.gap === undefined ? 8 : b.gap) : 0); });
-      return h;
-    }
-    case 'row': {
-      let mh = 0;
-      b.items.forEach((it) => { mh = Math.max(mh, blockHeight(it)); });
-      return mh;
-    }
-    case 'listrow': return 62;
-    case 'note': return 46;
-    case 'metricRow': return 52;
-    default: return 22;
-  }
+function pill(parent, textStr, tone = 'primarySoft', textTone = 'primary', h = 26) {
+  const n = box(parent, { name: 'Badge ' + textStr, row: true, h, fill: tone,
+    radius: RADIUS.pill, padH: 10, gap: 0, middle: true, sizing: ['HUG', 'FIXED'] });
+  txt(n, textStr, { variant: 'small', bold: true, tone: textTone, hug: true });
+  return n;
 }
-function drawBlock(parent, b, x, y, w) {
-  STAGE = 'block:' + b.t + '(' + (b.text || b.title || '') + ')';
-  const h = blockHeight(b);
-  if (b.t === 'title') label(parent, b.text, x, y, w, { variant: 'h1' });
-  else if (b.t === 'h1') label(parent, b.text, x, y, w, { variant: 'h1' });
-  else if (b.t === 'h2') label(parent, b.text, x, y, w, { variant: 'h2' });
-  else if (b.t === 'h3') label(parent, b.text, x, y, w, { variant: 'h3' });
-  else if (b.t === 'body' || b.t === 'caption' || b.t === 'small')
-    label(parent, b.text, x, y, w, { variant: b.t, tone: b.tone || 'textMuted', bold: b.bold, center: b.center });
-  else if (b.t === 'button') {
+
+/* ------------------------- block renderer (Auto Layout) ------------------------- */
+function drawBlock(parent, b, w) {
+  const t = b.t;
+  STAGE = 'block:' + t + '(' + String(b.text || b.title || '').slice(0, 30) + ')';
+
+  if (t === 'title' || t === 'h1') txt(parent, b.text, { variant: 'h1', center: !!b.center });
+  else if (t === 'h2') txt(parent, b.text, { variant: 'h2', center: !!b.center });
+  else if (t === 'h3') txt(parent, b.text, { variant: 'h3', center: !!b.center });
+  else if (t === 'body' || t === 'caption' || t === 'small')
+    txt(parent, b.text, { variant: t, tone: b.tone || 'textMuted', bold: b.bold, center: b.center });
+
+  else if (t === 'button') {
     const v = b.variant || 'primary';
     const fill = v === 'primary' ? 'primary' : v === 'secondary' ? 'secondary'
       : v === 'accent' ? 'accent' : v === 'danger' ? 'danger' : v === 'soft' ? 'primarySoft' : 'card';
-    const tone = v === 'outline' || v === 'ghost' || v === 'soft' ? 'primary'
+    const tone = (v === 'outline' || v === 'ghost' || v === 'soft') ? 'primary'
       : v === 'danger' ? '#FFFFFF' : v === 'accent' ? '#FFFFFF' : 'onPrimary';
-    const n = stack(parent, x, y, w, h, { name: 'Button · ' + b.text, fill, radius: RADIUS.md,
-      stroke: v === 'outline' ? 'border' : undefined, auto: false });
-    S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisSizingMode', 'FIXED'); S(n, 'counterAxisSizingMode', 'FIXED');
-    S(n, 'primaryAxisAlignItems', 'CENTER'); S(n, 'counterAxisAlignItems', 'CENTER');
-    label(n, b.text, 0, 0, w, { variant: 'bodyStrong', tone, center: true, h });
-  } else if (b.t === 'input') {
-    let cy = y;
-    if (b.label) { label(parent, b.label, x, cy, w, { variant: 'caption', bold: true }); cy += 22; }
-    const n = stack(parent, x, cy, w, 52, { name: 'Input · ' + (b.label || b.placeholder),
-      fill: 'card', stroke: b.error ? 'danger' : 'border', radius: RADIUS.md, auto: false });
-    S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisSizingMode', 'FIXED'); S(n, 'counterAxisSizingMode', 'FIXED');
-    S(n, 'counterAxisAlignItems', 'CENTER'); S(n, 'paddingLeft', 14); S(n, 'paddingRight', 14);
-    label(n, b.value || b.placeholder || '', 0, 0, w - 28,
-      { variant: 'body', tone: b.value ? 'text' : 'textMuted', h: 22 });
-    if (b.suffix) label(n, b.suffix, w - 60, 0, 46, { variant: 'caption', tone: 'textMuted', right: true, h: 22 });
-  } else if (b.t === 'badge') {
-    pill(parent, x, y, b.text, b.tone || 'primarySoft', b.textTone || 'primary');
-  } else if (b.t === 'divider') {
-    rect(parent, x, y, w, 1, { fill: 'border' });
-  } else if (b.t === 'spacer') {
-    /* nothing */
-  } else if (b.t === 'step') {
-    label(parent, b.text, x, y, w, { variant: 'small', tone: 'textMuted' });
-    rect(parent, x, y + 22, w, 5, { fill: 'border', radius: RADIUS.pill });
-    rect(parent, x, y + 22, w * (b.progress || 0.33), 5, { fill: 'primary', radius: RADIUS.pill });
-  } else if (b.t === 'segmented') {
-    const sw = (w - 8) / b.items.length;
+    const n = box(parent, { name: 'Button · ' + b.text, row: true, w, h: b.sm ? 44 : 52,
+      fill, radius: RADIUS.md, stroke: v === 'outline' ? 'border' : undefined,
+      middle: true, centerBoth: true, sizing: ['FIXED', 'FIXED'] });
+    txt(n, b.text, { variant: 'bodyStrong', tone, center: true });
+  }
+
+  else if (t === 'input') {
+    const wrap = box(parent, { name: 'Input group', w, gap: 4, sizing: ['AUTO', 'FIXED'] });
+    if (b.label) txt(wrap, b.label, { variant: 'caption', bold: true, tone: 'text' });
+    const n = box(wrap, { name: 'Input · ' + (b.label || b.placeholder), row: true,
+      w, h: 52, fill: 'card', stroke: b.error ? 'danger' : 'border', radius: RADIUS.md,
+      padH: 14, gap: 8, middle: true, sizing: ['FIXED', 'FIXED'] });
+    txt(n, b.value || b.placeholder || '', { variant: 'body', tone: b.value ? 'text' : 'textMuted' });
+    if (b.suffix) txt(n, b.suffix, { variant: 'caption', tone: 'textMuted', right: true, hug: true });
+  }
+
+  else if (t === 'badge') pill(parent, b.text, b.tone || 'primarySoft', b.textTone || 'primary');
+
+  else if (t === 'divider') rule(parent, w, 1, 'border');
+
+  else if (t === 'spacer') box(parent, { name: 'Spacer', layout: false, w, h: b.h || 8 });
+
+  else if (t === 'step') {
+    const g = box(parent, { name: 'Progress step', w, gap: 6, sizing: ['AUTO', 'FIXED'] });
+    txt(g, b.text, { variant: 'small', tone: 'textMuted' });
+    const bar = box(g, { name: 'Progress track', layout: false, w, h: 5, fill: 'border', radius: RADIUS.pill });
+    rule(bar, Math.max(8, w * (b.progress || 0.33)), 5, 'primary', RADIUS.pill);
+  }
+
+  else if (t === 'segmented') {
+    const n = box(parent, { name: 'Segmented control', row: true, w, h: 44, gap: 4, pad: 4,
+      fill: 'cardMuted', radius: RADIUS.md, sizing: ['FIXED', 'FIXED'] });
     b.items.forEach((it, i) => {
       const active = i === (b.active || 0);
-      const n = stack(parent, x + i * (sw + 4), y, sw, 44, { name: 'Segment ' + it,
-        fill: active ? 'card' : undefined, radius: RADIUS.md,
-        stroke: active ? 'border' : undefined, auto: false });
-      S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisAlignItems', 'CENTER'); S(n, 'counterAxisAlignItems', 'CENTER');
-      label(n, it, 0, 0, sw, { variant: 'bodyStrong', tone: active ? 'text' : 'textMuted', center: true, h: 22 });
+      const seg = box(n, { name: 'Segment ' + it, row: true, h: 36, fill: active ? 'card' : undefined,
+        stroke: active ? 'border' : undefined, radius: RADIUS.sm, centerBoth: true,
+        sizing: ['FIXED', 'FIXED'], fillW: true });
+      txt(seg, it, { variant: 'bodyStrong', tone: active ? 'text' : 'textMuted', center: true });
     });
-  } else if (b.t === 'chips') {
-    let cx = x, cy = y;
+  }
+
+  else if (t === 'chips') {
+    const n = box(parent, { name: 'Chips', row: true, w, gap: 8, rowGap: 8, wrap: true,
+      sizing: ['FIXED', 'AUTO'] });
     b.items.forEach((it, i) => {
-      const cw = Math.min(w, Math.max(72, it.length * 7.2 + 22));
-      if (cx + cw > x + w) { cx = x; cy += 38; }
       const selected = (b.active || []).includes(i);
-      const n = stack(parent, cx, cy, cw, 34, { name: 'Chip ' + it,
+      const chip = box(n, { name: 'Chip ' + it, row: true, h: 34, padH: 12,
         fill: selected ? 'accentSoft' : 'card', stroke: selected ? 'accent' : 'border',
-        radius: RADIUS.pill, auto: false });
-      S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisAlignItems', 'CENTER'); S(n, 'counterAxisAlignItems', 'CENTER');
-      label(n, it, 0, 0, cw, { variant: 'small', bold: selected,
-        tone: selected ? 'accent' : 'text', center: true, h: 18 });
-      cx += cw + 8;
+        radius: RADIUS.pill, middle: true, sizing: ['HUG', 'FIXED'] });
+      txt(chip, it, { variant: 'small', bold: selected, tone: selected ? 'accent' : 'text', hug: true });
     });
-  } else if (b.t === 'gauge') {
-    const cx = x + w / 2, cy = y + 104, r = 82;
+  }
+
+  else if (t === 'gauge') {
+    const n = box(parent, { name: 'BMI gauge', layout: false, w, h: 192 });
+    const cx = w / 2, cy = 88, r = 70;
     const outer = figma.createEllipse();
-    S(outer, 'name', 'BMI ring track'); S(outer, 'x', cx - r); S(outer, 'y', cy - r); outer.resize(r * 2, r * 2);
-    S(outer, 'fills', solid('border'));
+    S(outer, 'name', 'BMI ring track'); outer.resize(r * 2, r * 2);
+    S(outer, 'x', cx - r); S(outer, 'y', cy - r); S(outer, 'fills', solid('border'));
     S(outer, 'arcData', { startingAngle: -Math.PI / 2, endingAngle: Math.PI * 1.5, innerRadius: 0.78 });
-    parent.appendChild(outer);
+    n.appendChild(outer);
     const pct = Math.min(0.95, Math.max(0.15, (b.pct || 0.72)));
     const arc = figma.createEllipse();
-    S(arc, 'name', 'BMI ring progress'); S(arc, 'x', cx - r); S(arc, 'y', cy - r); arc.resize(r * 2, r * 2);
-    S(arc, 'fills', solid(col(b.tone || 'secondary')));
+    S(arc, 'name', 'BMI ring progress'); arc.resize(r * 2, r * 2);
+    S(arc, 'x', cx - r); S(arc, 'y', cy - r); S(arc, 'fills', solid(col(b.tone || 'secondary')));
     S(arc, 'arcData', { startingAngle: -Math.PI / 2, endingAngle: -Math.PI / 2 + Math.PI * 2 * pct, innerRadius: 0.78 });
-    parent.appendChild(arc);
-    label(parent, b.value || '27.7', cx - 70, cy - 30, 140,
-      { variant: 'metric', tone: b.tone || 'secondary', center: true, h: 50 });
-    label(parent, 'kg/m²', cx - 50, cy + 22, 100, { variant: 'small', tone: 'textMuted', center: true });
-    label(parent, b.category || 'Overweight', cx - 80, cy + 104, 160,
-      { variant: 'small', bold: true, tone: b.tone || 'secondary', center: true });
-  } else if (b.t === 'chart') {
-    const n = stack(parent, x, y, w, h, { name: 'BMI trend chart', fill: 'cardMuted', radius: RADIUS.md, auto: false });
+    n.appendChild(arc);
+    const v = txt(n, b.value || '27.7', { variant: 'metric', tone: b.tone || 'secondary', center: true });
+    S(v, 'x', cx - 70); S(v, 'y', cy - 30); v.resize(140, 48);
+    const u = txt(n, 'kg/m²', { variant: 'small', tone: 'textMuted', center: true });
+    S(u, 'x', cx - 50); S(u, 'y', cy + 22); u.resize(100, 16);
+    const c = txt(n, b.category || 'Overweight', { variant: 'small', bold: true, tone: b.tone || 'secondary', center: true });
+    S(c, 'x', 10); S(c, 'y', 166); c.resize(w - 20, 18);
+  }
+
+  else if (t === 'chart') {
+    const n = box(parent, { name: 'BMI trend chart', layout: false, w, h: 132, fill: 'cardMuted', radius: RADIUS.md });
     const vals = b.values || [28.8, 28.2, 27.9, 27.7];
     const bw = (w - 48) / vals.length - 8;
     vals.forEach((v, i) => {
-      const bh = Math.max(24, 120 - (v - 24) * 12);
-      rect(n, 24 + i * (bw + 8), 150 - bh - 12, bw, bh,
-        { fill: i === vals.length - 1 ? 'secondary' : 'primarySoft', radius: 6 });
-      label(n, String(v), 24 + i * (bw + 8), 150 - bh - 30, bw,
-        { variant: 'small', tone: 'textMuted', center: true });
+      const bh = Math.max(22, Math.min(76, 96 - (v - 24) * 10));
+      const bx = 24 + i * (bw + 8);
+      const bar = rule(n, bw, bh, i === vals.length - 1 ? 'secondary' : 'primarySoft', 6);
+      S(bar, 'x', bx); S(bar, 'y', 118 - bh);
+      const lb = txt(n, String(v), { variant: 'small', tone: 'textMuted', center: true });
+      S(lb, 'x', bx); S(lb, 'y', 120 - bh - 18); lb.resize(bw, 16);
     });
-  } else if (b.t === 'metricRow') {
-    const cw = (w - 16) / 3;
-    (b.items || []).forEach((it, i) => {
-      const n = stack(parent, x + i * (cw + 8), y, cw, h, { name: 'MetricTile ' + it[0],
-        fill: 'card', stroke: 'border', radius: RADIUS.md, pad: 10, auto: false });
-      label(n, it[0], 0, 8, cw - 20, { variant: 'small', tone: 'textMuted' });
-      label(n, it[1], 0, 26, cw - 20, { variant: 'bodyStrong', bold: true });
+  }
+
+  else if (t === 'metricRow') {
+    const n = box(parent, { name: 'Metrics row', row: true, w, h: 64, gap: 8, sizing: ['FIXED', 'FIXED'] });
+    (b.items || []).forEach((it) => {
+      const tile = box(n, { name: 'MetricTile ' + it[0], pad: 10, gap: 3, fill: 'card',
+        stroke: 'border', radius: RADIUS.md, fillW: true });
+      txt(tile, it[0], { variant: 'small', tone: 'textMuted' });
+      txt(tile, it[1], { variant: 'bodyStrong', bold: true });
     });
-  } else if (b.t === 'card') {
-    const pad = b.pad === undefined ? 16 : b.pad;
-    const n = stack(parent, x, y, w, h, { name: b.title ? 'Card · ' + b.title : 'Card',
+  }
+
+  else if (t === 'card') {
+    const pad = b.pad === undefined ? 14 : b.pad;
+    const card = box(parent, { name: b.title ? 'Card · ' + b.title : 'Card',
+      w, pad, gap: b.gap === undefined ? 8 : b.gap,
       fill: b.fill || 'card', stroke: 'border', radius: b.radius || RADIUS.lg,
-      pad, gap: b.gap === undefined ? 8 : b.gap, auto: false });
-    if (b.accent) rect(parent, x, y, 5, h, { fill: b.accent, radius: 3 });
-    let cy = 0;
-    b.items.forEach((it) => { drawBlock(n, it, 0, cy, w - 2 * pad); cy += blockHeight(it) + (b.gap === undefined ? 8 : b.gap); });
-  } else if (b.t === 'row') {
+      sizing: ['AUTO', 'FIXED'] });
+    if (b.accent) rule(card, w - 2 * pad, 4, b.accent, 3);
+    b.items.forEach((it) => drawBlock(card, it, w - 2 * pad));
+  }
+
+  else if (t === 'row') {
     const gap = b.gap === undefined ? 10 : b.gap;
     if (b.equal) {
-      const cw = (w - gap * (b.items.length - 1)) / b.items.length;
-      b.items.forEach((it, i) => drawBlock(parent, it, x + i * (cw + gap), y, cw));
-    } else {
-      let cx = x;
+      const n = box(parent, { name: 'Equal row', row: true, w, gap, sizing: ['FIXED', 'AUTO'] });
       b.items.forEach((it) => {
-        const cw = it.w || 100;
-        drawBlock(parent, it, cx, y, cw);
-        cx += cw + gap;
+        const cell = box(n, { name: 'Column', sizing: ['AUTO', 'FIXED'], fillW: true });
+        drawBlock(cell, it, (w - gap * (b.items.length - 1)) / b.items.length);
+      });
+    } else {
+      let used = 0;
+      b.items.forEach((it) => { used += (it.w || 100) + gap; });
+      const n = box(parent, { name: 'Row', row: true, w, gap, sizing: ['FIXED', 'AUTO'] });
+      b.items.forEach((it) => {
+        const cw = it.w || Math.max(60, (w - used + (it.w || 100)) / b.items.length);
+        const cell = box(n, { name: 'Column', w: cw, sizing: ['AUTO', 'FIXED'] });
+        drawBlock(cell, it, cw);
       });
     }
-  } else if (b.t === 'listrow') {
-    const n = stack(parent, x, y, w, h, { name: 'ListRow · ' + (b.title || ''),
-      fill: 'card', stroke: 'border', radius: RADIUS.md, auto: false });
-    rect(n, 0, 9, 44, 44, { fill: b.tone || 'primarySoft', radius: RADIUS.sm });
-    const tx = stack(n, 56, 0, w - 100, h, { auto: false });
-    label(tx, b.title || '', 0, 13, w - 100, { variant: 'bodyStrong' });
-    if (b.sub) label(tx, b.sub, 0, 34, w - 100, { variant: 'small', tone: 'textMuted' });
-    label(n, '›', w - 32, 16, 16, { variant: 'h2', tone: 'textMuted', center: true });
-  } else if (b.t === 'note') {
-    const n = stack(parent, x, y, w, h, { name: 'Inline notice', fill: b.tone || 'warningSoft',
-      radius: RADIUS.md, pad: 12, auto: false });
-    label(n, b.text, 0, 12, w - 24, { variant: 'small', h: 24 });
   }
-  return h;
+
+  else if (t === 'listrow') {
+    const n = box(parent, { name: 'ListRow · ' + (b.title || ''), row: true, w, h: 62,
+      fill: 'card', stroke: 'border', radius: RADIUS.md, padH: 12, gap: 12,
+      middle: true, sizing: ['FIXED', 'FIXED'] });
+    box(n, { name: 'Icon tile', layout: false, w: 44, h: 44, fill: b.tone || 'primarySoft', radius: RADIUS.sm });
+    const tx = box(n, { name: 'Text', gap: 2, sizing: ['AUTO', 'FIXED'], fillW: true });
+    txt(tx, b.title || '', { variant: 'bodyStrong' });
+    if (b.sub) txt(tx, b.sub, { variant: 'small', tone: 'textMuted' });
+    txt(n, '›', { variant: 'h2', tone: 'textMuted', hug: true });
+  }
+
+  else if (t === 'note') {
+    const n = box(parent, { name: 'Inline notice', pad: 12,
+      fill: b.tone || 'warningSoft', radius: RADIUS.md, sizing: ['AUTO', 'FIXED'] });
+    txt(n, b.text, { variant: 'small' });
+  }
 }
 
 function tabBar(parent, active) {
-  const y = H - 76;
-  rect(parent, 0, y, W, 76, { fill: 'tabBar' });
-  rect(parent, 0, y, W, 1, { fill: 'border' });
-  const tabs = [
-    ['Today', 'pulse'], ['Advice', 'nutrition'], ['History', 'trending-up'], ['Profile', 'person'],
-  ];
+  const n = box(parent, { name: 'Bottom tab bar', row: true, w: W, h: 76,
+    fill: 'tabBar', padH: 8, padV: 10, gap: 0, sizing: ['FIXED', 'FIXED'], fillW: true });
+  S(n, 'marginLeft', -20); S(n, 'marginRight', -20);
+  const tabs = [['Today', 'pulse'], ['Advice', 'nutrition'], ['History', 'trending-up'], ['Profile', 'person']];
   tabs.forEach((tb, i) => {
-    const cx = i * (W / 4) + W / 8;
     const on = i === active;
-    rect(parent, cx - 11, y + 12, 22, 22, { fill: on ? 'primary' : 'border', radius: 11 });
-    label(parent, tb[0], cx - 44, y + 42, 88,
-      { variant: 'small', bold: on, tone: on ? 'primary' : 'tabBarInactive', center: true });
+    const cell = box(n, { name: 'Tab ' + tb[0], gap: 5, centerBoth: true, fillW: true });
+    box(cell, { name: 'Icon ' + tb[1], layout: false, w: 22, h: 22, fill: on ? 'primary' : 'border', radius: 11 });
+    txt(cell, tb[0], { variant: 'small', bold: on, tone: on ? 'primary' : 'tabBarInactive', center: true });
   });
-}
-
-function appHeader(parent, title, subtitle, right) {
-  label(parent, title, 20, 46, 270, { variant: 'h1' });
-  if (subtitle) label(parent, subtitle, 20, 82, 310, { variant: 'caption', tone: 'textMuted' });
-  if (right) pill(parent, 290, 52, right, 'secondarySoft', 'secondary');
 }
 
 /* ============================ SCREEN SPECS ============================ */
@@ -722,74 +718,88 @@ async function buildDesignSystem() {
   const page = figma.createPage(); S(page, 'name', 'DHA / Design System');
   await figma.setCurrentPageAsync(page);
   createStyles();
-  let y = 40;
-  label(page, 'DHA · Clean Vitality Design System', 40, y, 700, { variant: 'display' }); y += 60;
-  label(page, 'Source: src/constants/theme.ts  ·  Light & Dark palettes  ·  Radius 10/14/18/22  ·  Touch target 44',
-    40, y, 800, { variant: 'body', tone: 'textMuted' }); y += 40;
+  const root = box(page, { name: 'Clean Vitality board', w: 900, pad: 32, gap: 24,
+    sizing: ['AUTO', 'FIXED'] });
+  S(root, 'x', 40); S(root, 'y', 40);
+  txt(root, 'DHA · Clean Vitality Design System', { variant: 'display' });
+  txt(root, 'Source: src/constants/theme.ts  ·  Light & Dark palettes  ·  Radius 10/14/18/22  ·  Touch target 44',
+    { variant: 'body', tone: 'textMuted' });
 
   ['light', 'dark'].forEach((mode) => {
     const pal = PALETTES[mode];
-    const keys = ['background','card','primary','primarySoft','secondary','secondarySoft','accent','accentSoft','text','textMuted','border'];
-    const box = stack(page, 40, y, 760, 190, { name: 'Palette ' + mode, fill: mode === 'dark' ? PALETTES.dark.background : PALETTES.light.background,
-      stroke: PALETTES.light.border, radius: RADIUS.lg, pad: 16, gap: 0, auto: false });
-    label(box, mode.toUpperCase() + ' PALETTE', 0, 8, 720, { variant: 'h3', tone: mode === 'dark' ? '#F1F5F9' : '#0F172A' });
-    keys.forEach((k, i) => {
-      const cx = 12 + (i % 6) * 122, cy = 44 + Math.floor(i / 6) * 70;
-      rect(box, cx, cy, 110, 34, { fill: pal[k], stroke: '#CBD5D1', radius: 8 });
-      label(box, k + ' ' + pal[k], cx, cy + 38, 114, { variant: 'small',
-        tone: mode === 'dark' ? '#94A3B8' : '#5B6B78' });
+    const sec = box(root, { name: 'Palette ' + mode, w: 836, pad: 16, gap: 14,
+      fill: mode === 'dark' ? PALETTES.dark.background : PALETTES.light.background,
+      stroke: 'border', radius: RADIUS.lg, sizing: ['AUTO', 'FIXED'] });
+    txt(sec, mode.toUpperCase() + ' PALETTE', { variant: 'h3',
+      tone: mode === 'dark' ? '#F1F5F9' : '#0F172A' });
+    const grid = box(sec, { name: 'Swatches', row: true, w: 804, gap: 12, rowGap: 12,
+      wrap: true, sizing: ['FIXED', 'AUTO'] });
+    ['background','card','cardMuted','primary','primarySoft','secondary','secondarySoft',
+      'accent','accentSoft','text','textMuted','border'].forEach((k) => {
+      const sw = box(grid, { name: 'Swatch ' + k, w: 120, gap: 4, sizing: ['AUTO', 'FIXED'] });
+      box(sw, { name: 'Fill ' + k, layout: false, w: 120, h: 40,
+        fill: pal[k], stroke: '#CBD5D1', radius: 8 });
+      txt(sw, k + ' ' + pal[k], { variant: 'small',
+        tone: mode === 'dark' ? '#94A3B8' : '#5B6B78', w: 120 });
     });
-    y += 214;
   });
 
-  const tyBox = stack(page, 40, y, 760, 300, { name: 'Typography scale', fill: 'card', stroke: 'border',
-    radius: RADIUS.lg, pad: 18, auto: false });
-  label(tyBox, 'TYPOGRAPHY · Inter (tabular numerals on metrics)', 0, 8, 720, { variant: 'h3' });
-  let ty = 40;
-  ['display','h1','h2','h3','body','caption'].forEach((k) => {
-    label(tyBox, k + '  ·  ' + TYPO[k].size + ' pt', 0, ty, 700, { variant: k });
-    ty += TYPO[k].h + 8;
-  });
-  y += 322;
+  const tyBox = box(root, { name: 'Typography scale', w: 836, pad: 18, gap: 8,
+    fill: 'card', stroke: 'border', radius: RADIUS.lg, sizing: ['AUTO', 'FIXED'] });
+  txt(tyBox, 'TYPOGRAPHY · Inter (tabular numerals on metrics)', { variant: 'h3' });
+  ['display','h1','h2','h3','body','caption'].forEach((k) =>
+    txt(tyBox, k + '  ·  ' + TYPO[k].size + ' pt', { variant: k }));
 
-  const cmBox = stack(page, 40, y, 760, 220, { name: 'Core components', fill: 'card', stroke: 'border',
-    radius: RADIUS.lg, pad: 18, auto: false });
-  label(cmBox, 'CORE COMPONENTS (editable masters)', 0, 8, 720, { variant: 'h3' });
+  const cmBox = box(root, { name: 'Core components', w: 836, pad: 18, gap: 16,
+    fill: 'card', stroke: 'border', radius: RADIUS.lg, sizing: ['AUTO', 'FIXED'] });
+  txt(cmBox, 'CORE COMPONENTS (editable masters)', { variant: 'h3' });
+  const mr = box(cmBox, { name: 'Component masters', row: true, gap: 14, sizing: ['HUG', 'HUG'] });
+
   const btn = figma.createComponent(); S(btn, 'name', 'Button / Primary'); btn.resize(180, 52);
   S(btn, 'fills', solid(P.primary)); S(btn, 'cornerRadius', RADIUS.md);
-  label(btn, 'My advice', 0, 0, 180, { variant: 'bodyStrong', tone: 'onPrimary', center: true, h: 52 });
-  cmBox.appendChild(btn); S(btn, 'x', 18); S(btn, 'y', 50);
+  S(btn, 'layoutMode', 'HORIZONTAL'); S(btn, 'primaryAxisAlignItems', 'CENTER');
+  S(btn, 'counterAxisAlignItems', 'CENTER');
+  mr.appendChild(btn);
+  txt(btn, 'My advice', { variant: 'bodyStrong', tone: 'onPrimary', center: true });
+
   const cd = figma.createComponent(); S(cd, 'name', 'Card'); cd.resize(200, 92);
   S(cd, 'fills', solid(P.card)); S(cd, 'strokes', solid(P.border)); S(cd, 'cornerRadius', RADIUS.lg);
-  label(cd, 'Card title', 14, 16, 170, { variant: 'h3' });
-  label(cd, 'Clean Vitality · radius 18', 14, 48, 170, { variant: 'small', tone: 'textMuted' });
-  cmBox.appendChild(cd); S(cd, 'x', 220); S(cd, 'y', 50);
+  S(cd, 'layoutMode', 'VERTICAL'); S(cd, 'paddingTop', 16); S(cd, 'paddingLeft', 14); S(cd, 'itemSpacing', 10);
+  mr.appendChild(cd);
+  txt(cd, 'Card title', { variant: 'h3', w: 172 });
+  txt(cd, 'Clean Vitality · radius 18', { variant: 'small', tone: 'textMuted', w: 172 });
+
   const inp = figma.createComponent(); S(inp, 'name', 'Input'); inp.resize(200, 52);
   S(inp, 'fills', solid(P.card)); S(inp, 'strokes', solid(P.border)); S(inp, 'cornerRadius', RADIUS.md);
-  label(inp, 'you@example.com', 14, 0, 172, { variant: 'body', tone: 'textMuted', h: 52 });
-  cmBox.appendChild(inp); S(inp, 'x', 442); S(inp, 'y', 50);
-  pill(cmBox, 18, 124, 'Budget', 'primarySoft', 'primary');
-  pill(cmBox, 110, 124, 'Rule-based', 'accentSoft', 'accent');
-  pill(cmBox, 230, 124, 'Premium', 'secondarySoft', 'secondary');
+  S(inp, 'layoutMode', 'HORIZONTAL'); S(inp, 'paddingLeft', 14); S(inp, 'counterAxisAlignItems', 'CENTER');
+  mr.appendChild(inp);
+  txt(inp, 'you@example.com', { variant: 'body', tone: 'textMuted', w: 172 });
+
+  const pr = box(cmBox, { name: 'Badges', row: true, gap: 10, sizing: ['HUG', 'HUG'] });
+  pill(pr, 'Budget', 'primarySoft', 'primary');
+  pill(pr, 'Rule-based', 'accentSoft', 'accent');
+  pill(pr, 'Premium', 'secondarySoft', 'secondary');
   return page;
 }
 
 function buildScreen(spec, suffix) {
   STAGE = 'screen:' + spec.name;
-  const frame = figma.createFrame();
-  S(frame, 'name', spec.name + suffix);
-  frame.resize(W, H);
-  S(frame, 'fills', solid(P.background));
-  S(frame, 'clipsContent', true);
+  const hasTabs = spec.tab !== undefined;
+  const frame = box(figma.currentPage, { name: spec.name + suffix, w: W, h: H,
+    fill: P.background, clip: !hasTabs, gap: 8, padH: 20, padV: 0,
+    sizing: hasTabs ? ['AUTO', 'FIXED'] : ['FIXED', 'FIXED'] });
+  S(frame, 'paddingTop', 36);
+  S(frame, 'paddingBottom', hasTabs ? 0 : 24);
+  if (hasTabs) S(frame, 'minHeight', H);
   frame.setPluginData('route', spec.route);
   frame.setPluginData('file', spec.file);
   frame.setPluginData('role', spec.role);
-  let y = 0;
-  spec.blocks.forEach((b) => {
-    const h = drawBlock(frame, b, 20, y, W - 40);
-    y += h + (b.gap === undefined ? 12 : b.gap);
-  });
-  if (spec.tab !== undefined) tabBar(frame, spec.tab);
+  spec.blocks.forEach((b) => drawBlock(frame, b, CW));
+  if (hasTabs) {
+    const spacer = box(frame, { name: 'Flexible space', layout: false, w: CW, h: 8, fillW: true });
+    S(spacer, 'layoutSizingVertical', 'FILL');
+    tabBar(frame, spec.tab);
+  }
   return frame;
 }
 
