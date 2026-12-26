@@ -705,9 +705,9 @@ function createStyles() {
     st.fills = solid(P.text);
   });
 }
-function buildDesignSystem() {
+async function buildDesignSystem() {
   const page = figma.createPage(); page.name = 'DHA / Design System';
-  figma.currentPage = page;
+  await figma.setCurrentPageAsync(page);
   createStyles();
   let y = 40;
   label(page, 'DHA · Clean Vitality Design System', 40, y, 700, { variant: 'display' }); y += 60;
@@ -784,26 +784,28 @@ async function generate(withDark) {
   await loadFonts();
   deleteOldPages();
   P = PALETTES.light;
-  buildDesignSystem();
+  await buildDesignSystem();
   const pageOrder = ['DHA / 01 Root & Layouts', 'DHA / 02 Auth', 'DHA / 03 Onboarding',
     'DHA / 04 Main tabs', 'DHA / 05 Standalone'];
   const pages = {};
   pageOrder.forEach((n) => { pages[n] = figma.createPage(); pages[n].name = n; });
-  let x = 0, count = 0;
-  pageOrder.forEach((n) => { figma.currentPage = pages[n]; x = 0;
-    SCREENS.filter((s) => s.page === n).forEach((spec) => {
-    const f = buildScreen(spec, '');
-    pages[spec.page].appendChild(f);
-    f.x = x; f.y = 0;
-    x += W + 60;
-    f.setPluginData('mode', 'light');
-    count++;
-    x += W + 60;
-  }); });
+  let count = 0;
+  for (const n of pageOrder) {
+    await figma.setCurrentPageAsync(pages[n]);
+    let x = 0;
+    for (const spec of SCREENS.filter((s) => s.page === n)) {
+      const f = buildScreen(spec, '');
+      pages[spec.page].appendChild(f);
+      f.x = x; f.y = 0;
+      f.setPluginData('mode', 'light');
+      count++;
+      x += W + 60;
+    }
+  }
   if (withDark) {
     P = PALETTES.dark;
     const darkPage = figma.createPage(); darkPage.name = 'DHA / Dark · 22 screens';
-    figma.currentPage = darkPage;
+    await figma.setCurrentPageAsync(darkPage);
     let dx = 0;
     SCREENS.forEach((spec) => {
       const f = buildScreen(spec, ' · dark');
@@ -814,7 +816,7 @@ async function generate(withDark) {
     count += SCREENS.length;
   }
   P = PALETTES.light;
-  figma.currentPage = pages['DHA / 02 Auth'];
+  await figma.setCurrentPageAsync(pages['DHA / 02 Auth']);
   figma.notify('DHA: ' + count + ' screens + design system created');
   figma.ui.postMessage({ type: 'done', count });
 }
