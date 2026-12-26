@@ -1,27 +1,36 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 import { ThemeProvider, useAppTheme } from '@/context/ThemeContext';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { SplashSequence } from '@/components/brand/SplashSequence';
+import { markWelcomeRevealPending } from '@/components/brand/splashState';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function RootNavigator() {
   const { colors, isDark } = useAppTheme();
   const { initializing } = useAuth();
+  const [showSplash, setShowSplash] = useState(true);
 
+  // The native splash image (assets/dha-splash-blue-*.png) is pixel-identical
+  // to frame 0 of SplashSequence, so hiding it has no visible jump.
   useEffect(() => {
-    if (!initializing) {
-      // Let the first frame paint before removing the splash.
+    if (!initializing && showSplash) {
       const timer = setTimeout(() => {
         void SplashScreen.hideAsync().catch(() => undefined);
-      }, 120);
+      }, 16);
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [initializing]);
+  }, [initializing, showSplash]);
+
+  const handleSplashDone = useCallback(() => {
+    markWelcomeRevealPending();
+    setShowSplash(false);
+  }, []);
 
   return (
     <>
@@ -40,6 +49,7 @@ function RootNavigator() {
         <Stack.Screen name="subscription" options={{ presentation: 'modal' }} />
         <Stack.Screen name="+not-found" />
       </Stack>
+      {showSplash ? <SplashSequence onDone={handleSplashDone} /> : null}
     </>
   );
 }

@@ -36,8 +36,12 @@ welcome → register / login → verify-2fa → health → medical → location 
 
 | Figma page | Contents |
 | --- | --- |
-| `DHA / ▶ Clickable Prototype` | 22 editable 390 × 844 frames in 5 grouped rows + 58 prototype connections + flow starting point |
+| `DHA / ▶ Clickable Prototype` | 22 editable 390 × 844 frames in 5 grouped rows, each with the green watermark at opacity 0.16 (light) / 0.22 (dark), + 58 prototype connections + flow starting point |
+| `DHA / Splash sequence` | 4 frames: static blue logo (video frame 0), blue→green morph with emerald ripple, light welcome with settled watermark, dark welcome with settled watermark |
 | `DHA / Design System` | 23 light + 23 dark Colour Styles, 10 Text Styles, palette swatches, type scale, master components |
+
+## Brand watermark geometry (shared with the app and splash video)
+Centre **(195, 371.36)** on a 390 × 844 frame (50% width / 44% height), size **243.75 × 238.88**, top-left **(73.13, 251.92)**. Green token `#10B981` at 0.16 (light) and `#34D399` at 0.22 (dark). Defined once in `src/constants/brand.ts` and `preview/geometry.json`.
 | `DHA / Dark · 22 screens` | only if the dark checkbox was ticked |
 
 Every screen frame stores `route`, `file`, `role` and `mode` in Figma plugin data; interactive layers store `dhaHotspot` with the exact button/link label.
