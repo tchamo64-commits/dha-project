@@ -259,8 +259,8 @@ function drawBlock(parent, b, x, y, w) {
     const pad = b.pad === undefined ? 16 : b.pad;
     const n = stack(parent, x, y, w, h, { name: b.title ? 'Card · ' + b.title : 'Card',
       fill: b.fill || 'card', stroke: 'border', radius: b.radius || RADIUS.lg,
-      pad, gap: b.gap === undefined ? 8 : b.gap });
-    if (b.accent) rect(n, -pad, 0, 5, h, { fill: b.accent, radius: 3 });
+      pad, gap: b.gap === undefined ? 8 : b.gap, auto: false });
+    if (b.accent) rect(parent, x, y, 5, h, { fill: b.accent, radius: 3 });
     let cy = 0;
     b.items.forEach((it) => { drawBlock(n, it, 0, cy, w - 2 * pad); cy += blockHeight(it) + (b.gap === undefined ? 8 : b.gap); });
   } else if (b.t === 'row') {
@@ -279,8 +279,6 @@ function drawBlock(parent, b, x, y, w) {
   } else if (b.t === 'listrow') {
     const n = stack(parent, x, y, w, h, { name: 'ListRow · ' + (b.title || ''),
       fill: 'card', stroke: 'border', radius: RADIUS.md, auto: false });
-    S(n, 'layoutMode', 'HORIZONTAL'); S(n, 'primaryAxisSizingMode', 'FIXED'); S(n, 'counterAxisSizingMode', 'FIXED');
-    S(n, 'counterAxisAlignItems', 'CENTER'); S(n, 'paddingLeft', 12); S(n, 'paddingRight', 12);
     rect(n, 0, 9, 44, 44, { fill: b.tone || 'primarySoft', radius: RADIUS.sm });
     const tx = stack(n, 56, 0, w - 100, h, { auto: false });
     label(tx, b.title || '', 0, 13, w - 100, { variant: 'bodyStrong' });
