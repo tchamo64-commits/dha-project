@@ -676,12 +676,16 @@ const SCREENS = [
 ];
 
 /* ======================= GENERATOR ======================= */
-function deleteOldPages() {
+async function deleteOldPages() {
   const names = new Set(['DHA / Design System', 'DHA / 01 Root & Layouts', 'DHA / 02 Auth',
     'DHA / 03 Onboarding', 'DHA / 04 Main tabs', 'DHA / 05 Standalone']);
+  const isOurs = (p) => names.has(p.name) || p.name.startsWith('DHA / Dark ·');
+  let safe = figma.root.children.find((p) => !isOurs(p));
+  if (!safe) { safe = figma.createPage(); safe.name = 'Page 1'; }
+  if (figma.currentPage && isOurs(figma.currentPage)) await figma.setCurrentPageAsync(safe);
   for (let i = figma.root.children.length - 1; i >= 0; i--) {
     const p = figma.root.children[i];
-    if (names.has(p.name) || p.name.startsWith('DHA / Dark ·')) p.remove();
+    if (isOurs(p) && p !== safe) { try { p.remove(); } catch (e) {} }
   }
 }
 async function loadFonts() {
@@ -782,7 +786,7 @@ function buildScreen(spec, suffix) {
 async function generate(withDark) {
   if (typeof figma.loadAllPagesAsync === 'function') await figma.loadAllPagesAsync();
   await loadFonts();
-  deleteOldPages();
+  await deleteOldPages();
   P = PALETTES.light;
   await buildDesignSystem();
   const pageOrder = ['DHA / 01 Root & Layouts', 'DHA / 02 Auth', 'DHA / 03 Onboarding',
