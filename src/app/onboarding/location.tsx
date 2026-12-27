@@ -75,7 +75,8 @@ export default function LocationStep() {
         medicalHistory: {
           conditions: draft.conditions,
           customConditions: draft.customConditions,
-          familyHistory: draft.familyHistory.trim() || undefined,
+          // Firestore rejects `undefined` field values — omit empty optional keys.
+          ...(draft.familyHistory.trim() ? { familyHistory: draft.familyHistory.trim() } : {}),
         },
         incomeLevel: {
           amount: Number(draft.income),
@@ -85,7 +86,7 @@ export default function LocationStep() {
         },
         location: {
           region: draft.region,
-          city: draft.city.trim() || undefined,
+          ...(draft.city.trim() ? { city: draft.city.trim() } : {}),
           coordinates: null,
         },
         goal: draft.goal,
