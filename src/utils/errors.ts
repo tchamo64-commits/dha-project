@@ -60,7 +60,11 @@ export function toUserMessage(error: unknown): string {
   if (typeof err?.message === 'string' && /network|offline/i.test(err.message)) {
     return 'No internet connection. Check your network and try again.';
   }
+  // Diagnostic fallback: surface the real Firebase code/short message instead of
+  // hiding it behind a generic string, so onboarding/backend issues are actionable.
   if (typeof err?.message === 'string' && err.message.length < 160) return err.message;
+  if (code) return `${code}: ${String(err?.message ?? '').slice(0, 110)}`;
+  if (typeof err?.message === 'string' && err.message) return err.message.slice(0, 140);
   return 'Something went wrong. Please try again.';
 }
 
