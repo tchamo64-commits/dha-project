@@ -281,10 +281,11 @@ function drawBlock(parent, b, w) {
   }
 
   else if (t === 'metricRow') {
-    const n = box(parent, { name: 'Metrics row', row: true, w, h: 64, gap: 8, sizing: ['FIXED', 'FIXED'] });
+    const n = box(parent, { name: 'Metrics row', row: true, w, h: 64, gap: 10, sizing: ['FIXED', 'FIXED'] });
     (b.items || []).forEach((it) => {
-      const tile = box(n, { name: 'MetricTile ' + it[0], pad: 10, gap: 3, fill: 'card',
-        stroke: 'border', radius: RADIUS.md, fillW: true });
+      // Flat metric column: a hairline top rule instead of a boxed tile.
+      const tile = box(n, { name: 'MetricTile ' + it[0], padV: 8, gap: 3, fillW: true });
+      rule(tile, w / Math.max(1, (b.items || []).length) - 12, 1, 'border');
       txt(tile, it[0], { variant: 'small', tone: 'textMuted' });
       txt(tile, it[1], { variant: 'bodyStrong', bold: true });
     });
@@ -292,12 +293,18 @@ function drawBlock(parent, b, w) {
 
   else if (t === 'card') {
     const pad = b.pad === undefined ? 14 : b.pad;
-    const card = box(parent, { name: b.title ? 'Card · ' + b.title : 'Card',
-      w, pad, gap: b.gap === undefined ? 8 : b.gap,
-      fill: b.fill || 'card', stroke: 'border', radius: b.radius || RADIUS.lg,
+    // Flat by default (plain section on the background). Only hero / prominent
+    // notices that set surface:true get a filled, bordered card.
+    const surface = b.surface === true;
+    const card = box(parent, { name: (surface ? 'Card · ' : 'Section · ') + (b.title || ''),
+      w, pad: surface ? pad : 0, padV: surface ? undefined : 6,
+      gap: b.gap === undefined ? 8 : b.gap,
+      fill: surface ? (b.fill || 'card') : undefined,
+      stroke: surface ? 'border' : undefined,
+      radius: surface ? (b.radius || RADIUS.lg) : undefined,
       sizing: ['AUTO', 'FIXED'] });
-    if (b.accent) rule(card, w - 2 * pad, 4, b.accent, 3);
-    b.items.forEach((it) => drawBlock(card, it, w - 2 * pad));
+    if (b.accent) rule(card, w - 2 * (surface ? pad : 0), 4, b.accent, 3);
+    b.items.forEach((it) => drawBlock(card, it, w - 2 * (surface ? pad : 0)));
   }
 
   else if (t === 'row') {
@@ -321,11 +328,12 @@ function drawBlock(parent, b, w) {
   }
 
   else if (t === 'listrow') {
+    // Plain interactive row: no card fill/border at rest. Hovering reveals a
+    // flex card overlay (wired in generate()), which can then be pressed.
     const n = box(parent, { name: 'ListRow · ' + (b.title || ''), row: true, w, h: 62,
-      fill: 'card', stroke: 'border', radius: RADIUS.md, padH: 12, gap: 12,
-      middle: true, sizing: ['FIXED', 'FIXED'] });
+      padV: 8, gap: 12, middle: true, sizing: ['FIXED', 'FIXED'] });
     n.setPluginData('dhaHotspot', b.title || '');
-    box(n, { name: 'Icon tile', layout: false, w: 44, h: 44, fill: b.tone || 'primarySoft', radius: RADIUS.sm });
+    txt(n, '•', { variant: 'h3', tone: b.tone || 'primary', hug: true });
     const tx = box(n, { name: 'Text', gap: 2, sizing: ['AUTO', 'FIXED'], fillW: true });
     txt(tx, b.title || '', { variant: 'bodyStrong' });
     if (b.sub) txt(tx, b.sub, { variant: 'small', tone: 'textMuted' });
@@ -474,7 +482,7 @@ const SCREENS = [
       { t: 'title', text: 'Verification code' },
       { t: 'badge', text: 'Demo mode · code shown on screen', tone: 'accentSoft', textTone: 'accent' },
       { t: 'body', text: 'Enter the 6-digit code to finish signing in.', tone: 'textMuted' },
-      { t: 'card', title: 'Demo OTP', tone: 'primarySoft', fill: 'primarySoft', items: [
+      { t: 'card', title: 'Demo OTP', surface: true, tone: 'primarySoft', fill: 'primarySoft', items: [
         { t: 'h2', text: '482 916', tone: 'primary', center: true },
       ]},
       { t: 'input', label: '6-digit code', placeholder: '000000' },
@@ -551,7 +559,7 @@ const SCREENS = [
     role: 'Completion summary showing BMI, generated advice preview and the entry to Today or Premium.',
     blocks: [
       { t: 'title', text: 'Your plan is ready' },
-      { t: 'card', title: 'BMI', items: [
+      { t: 'card', title: 'BMI', surface: true, items: [
         { t: 'gauge', value: '27.7', category: 'Overweight · BMI 25–29.9', tone: 'secondary', pct: 0.72 },
         { t: 'small', text: 'Healthy weight for your height: 54.7–73.7 kg', tone: 'textMuted', center: true },
       ]},
@@ -573,7 +581,7 @@ const SCREENS = [
     blocks: [
       { t: 'caption', text: 'Good evening', tone: 'textMuted' },
       { t: 'h1', text: 'Aicha' },
-      { t: 'card', title: 'BMI gauge', items: [
+      { t: 'card', title: 'BMI gauge', surface: true, items: [
         { t: 'gauge', value: '27.7', category: 'Overweight', tone: 'secondary', pct: 0.72 },
         { t: 'small', text: 'Above the healthy band. A moderate deficit plus daily movement helps.', tone: 'textMuted', center: true },
         { t: 'divider' },
@@ -981,6 +989,34 @@ const ROUTES = {
   'TAB:Profile': '(tabs)/profile.tsx',
 };
 
+/**
+ * Small top-level overlay frame shown when the pointer enters a clickable
+ * row/card. It is a real Auto Layout flex card (filled, bordered, editable);
+ * its "Open →" button carries the NODE / NAVIGATE reaction to the screen.
+ */
+function buildHoverCard(parent, label, destName, destFrame, x, y) {
+  const card = box(parent, {
+    name: 'Hover card · ' + label,
+    w: 326, h: 132, layout: false,
+    fill: 'card', stroke: 'primary', radius: RADIUS.lg,
+  });
+  S(card, 'x', x); S(card, 'y', y);
+  S(card, 'overlayPosition', 'MANUAL');
+  const inner = box(card, {
+    name: 'Hover card content', w: 326, pad: 14, gap: 6,
+    sizing: ['AUTO', 'FIXED'],
+  });
+  txt(inner, label || 'Open', { variant: 'bodyStrong' });
+  txt(inner, 'Opens ' + destName, { variant: 'small', tone: 'textMuted' });
+  const btn = box(inner, {
+    name: 'Hover · Open', row: true, w: 298, h: 36,
+    fill: 'primary', radius: RADIUS.sm, padH: 12,
+    centerBoth: true, sizing: ['FIXED', 'FIXED'],
+  });
+  txt(btn, 'Open →', { variant: 'small', bold: true, tone: 'onPrimary', center: true, hug: true });
+  return { card, btn };
+}
+
 async function generate(withDark) {
   STAGE = 'init'; WARNINGS.length = 0;
   if (typeof figma.loadAllPagesAsync === 'function') await figma.loadAllPagesAsync();
@@ -1013,9 +1049,13 @@ async function generate(withDark) {
     row++;
   }
 
-  // Wire native Figma prototype interactions (On click -> Navigate to).
+  // Wire native Figma prototype interactions:
+  //  - Mouse enter (hover) -> Open Overlay flex card anchored to the row
+  //  - Press the card's "Open →" button (or click/tap the row) -> Navigate
   STAGE = 'wirePrototype';
   let wired = 0;
+  let hoverCards = 0;
+  const hoverBaseY = (row + 1) * (H + 140) + 80;
   for (const spec of SCREENS) {
     const short = spec.name.split(' · ')[0];
     const f = frames[short];
@@ -1028,13 +1068,35 @@ async function generate(withDark) {
       const destName = ROUTES[short + '|' + label] || ROUTES[label];
       if (!destName || !frames[destName]) continue;
       try {
-        await h.setReactionsAsync([{
+        const hx = hoverCards % 5;
+        const hy = hoverBaseY + Math.floor(hoverCards / 5) * 190;
+        const overlay = buildHoverCard(proto, label, destName, frames[destName], hx * (W + 60), hy);
+        proto.appendChild(overlay.card);
+        hoverCards++;
+        await overlay.btn.setReactionsAsync([{
           trigger: { type: 'ON_CLICK' },
           actions: [{
             type: 'NODE', destinationId: frames[destName].id, navigation: 'NAVIGATE',
             transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 },
           }],
         }]);
+        await h.setReactionsAsync([
+          {
+            trigger: { type: 'MOUSE_ENTER' },
+            actions: [{
+              type: 'NODE', destinationId: overlay.card.id, navigation: 'OVERLAY',
+              overlayRelativePosition: { x: 0, y: 0 },
+              transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.15 },
+            }],
+          },
+          {
+            trigger: { type: 'ON_CLICK' },
+            actions: [{
+              type: 'NODE', destinationId: frames[destName].id, navigation: 'NAVIGATE',
+              transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 },
+            }],
+          },
+        ]);
         wired++;
       } catch (e) { WARNINGS.push('reaction ' + short + '|' + label + ': ' + String(e && e.message || e)); }
     }
@@ -1057,8 +1119,8 @@ async function generate(withDark) {
   }
   P = PALETTES.light;
   await figma.setCurrentPageAsync(proto);
-  figma.notify('DHA: ' + SCREENS.length + ' editable screens · ' + wired + ' prototype clicks');
-  figma.ui.postMessage({ type: 'done', count: SCREENS.length, wired, warnings: WARNINGS.slice(0, 10) });
+  figma.notify('DHA: ' + SCREENS.length + ' editable screens · ' + wired + ' clicks · ' + hoverCards + ' hover cards');
+  figma.ui.postMessage({ type: 'done', count: SCREENS.length, wired, hoverCards, warnings: WARNINGS.slice(0, 10) });
 }
 
 figma.showUI(__html__, { width: 320, height: 330, themeColors: true });

@@ -36,7 +36,10 @@ welcome → register / login → verify-2fa → health → medical → location 
 
 | Figma page | Contents |
 | --- | --- |
-| `DHA / ▶ Clickable Prototype` | 22 editable 390 × 844 frames in 5 grouped rows, each with the green watermark at opacity 0.16 (light) / 0.22 (dark), + 58 prototype connections + flow starting point |
+| `DHA / ▶ Clickable Prototype` | 22 flat, editable 390 × 844 frames in 5 grouped rows, each with the green watermark at opacity 0.16 (light) / 0.22 (dark), + 58 hover-reveal cards with clickable "Open →" buttons + direct click/tap navigation + flow starting point |
+
+## Flat layout + hover-reveal cards
+Repeated boxes were removed: sections, metric columns and list rows sit directly on the background, and only the hero BMI gauge / OTP notice keep a filled card surface. In **▶ Play (desktop)**, hovering a clickable row uses `MOUSE_ENTER → NODE / OVERLAY` to reveal its flex card; pressing **Open →** (or clicking the row directly, which also works on touch) navigates via `ON_CLICK → NODE / NAVIGATE`.
 | `DHA / Splash sequence` | 4 frames: static blue logo (video frame 0), blue→green morph with emerald ripple, light welcome with settled watermark, dark welcome with settled watermark |
 | `DHA / Design System` | 23 light + 23 dark Colour Styles, 10 Text Styles, palette swatches, type scale, master components |
 

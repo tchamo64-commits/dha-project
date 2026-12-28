@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
-import { TOUCH_TARGET, spacing } from '@/constants/theme';
+import { radius, shadow, spacing, TOUCH_TARGET } from '@/constants/theme';
 import { useAppTheme } from '@/context/ThemeContext';
 
 interface ListRowProps {
@@ -16,6 +16,8 @@ interface ListRowProps {
   rightText?: string;
   destructive?: boolean;
   showChevron?: boolean;
+  /** Clickable rows reveal their card surface only on hover / first tap. */
+  hoverReveal?: boolean;
 }
 
 export function ListRow({
@@ -29,19 +31,46 @@ export function ListRow({
   rightText,
   destructive,
   showChevron,
+  hoverReveal = true,
 }: ListRowProps) {
-  const { colors } = useAppTheme();
+  const { colors, mode } = useAppTheme();
   const hasSwitch = typeof switchValue === 'boolean';
+  const reveal = hoverReveal && Boolean(onPress) && !hasSwitch;
+  const [revealed, setRevealed] = useState(false);
+
+  const handlePress = () => {
+    if (!onPress) return;
+    if (reveal && !revealed) {
+      setRevealed(true);
+      return;
+    }
+    onPress();
+  };
 
   return (
     <Pressable
-      onPress={hasSwitch ? undefined : onPress}
+      onPress={hasSwitch ? undefined : handlePress}
+      onHoverIn={reveal ? () => setRevealed(true) : undefined}
+      onHoverOut={reveal ? () => setRevealed(false) : undefined}
       disabled={!onPress && !hasSwitch}
       accessibilityRole={hasSwitch ? 'switch' : onPress ? 'button' : 'text'}
-      style={({ pressed }) => [styles.row, { opacity: pressed && onPress ? 0.7 : 1 }]}
+      accessibilityState={reveal ? { expanded: revealed } : undefined}
+      style={({ pressed }) => [
+        styles.row,
+        reveal && revealed ? {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderRadius: radius.md,
+          paddingHorizontal: spacing.md,
+          marginVertical: spacing.xs,
+          ...shadow(mode),
+        } : null,
+        { opacity: pressed && onPress ? 0.7 : 1 },
+      ]}
     >
       {icon ? (
-        <View style={[styles.iconWrap, { backgroundColor: colors.cardMuted }]}>
+        <View style={[styles.iconWrap, revealed ? { backgroundColor: colors.cardMuted } : null]}>
           <Ionicons name={icon} size={18} color={iconColor ?? colors.primary} />
         </View>
       ) : null}
@@ -68,7 +97,11 @@ export function ListRow({
           {rightText}
         </AppText>
       ) : showChevron !== false && onPress ? (
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        <Ionicons
+          name={revealed ? 'arrow-forward' : 'chevron-forward'}
+          size={18}
+          color={revealed ? colors.primary : colors.textMuted}
+        />
       ) : null}
     </Pressable>
   );
