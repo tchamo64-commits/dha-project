@@ -58,22 +58,20 @@ export function Screen({
   );
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }, style]} edges={edges}>
       <BrandWatermark />
-      <SafeAreaView style={[styles.flex, style]} edges={edges}>
-        {keyboardAvoiding ? (
-          <KeyboardAvoidingView
-            style={[styles.flex, styles.content]}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          >
-            {body}
-          </KeyboardAvoidingView>
-        ) : (
-          <View style={[styles.flex, styles.content]}>{body}</View>
-        )}
-        {footer ? <View style={[styles.footer, styles.content]}>{footer}</View> : null}
-      </SafeAreaView>
-    </View>
+      {keyboardAvoiding ? (
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          {body}
+        </KeyboardAvoidingView>
+      ) : (
+        body
+      )}
+      {footer ? <View style={styles.footer}>{footer}</View> : null}
+    </SafeAreaView>
   );
 }
 
@@ -91,14 +89,13 @@ export function ScreenPlain({
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }, style]} edges={edges}>
       <BrandWatermark />
-      <View style={[styles.flex, styles.content]}>{children}</View>
+      {children}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { zIndex: 1 },
   padded: { paddingHorizontal: spacing.lg },
   footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
 });

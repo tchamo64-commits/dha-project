@@ -4,9 +4,9 @@ import { SPLASH_TIMING } from '@/constants/brand';
 import { consumeWelcomeReveal } from './splashState';
 
 /**
- * Staggered reveal for one "rubric" (block) of the welcome screen.
- * Keeps content visible at opacity 1 on Android Expo Go so a delayed or
- * interrupted native animation can never leave the screen blank.
+ * Staggered fade-in for one "rubric" (block) of the welcome screen.
+ * Only animates on the first render after the startup splash; normal
+ * navigation back to welcome renders immediately.
  */
 export function ProgressiveReveal({
   index,
@@ -16,24 +16,20 @@ export function ProgressiveReveal({
   children: React.ReactNode;
 }) {
   const animate = useRef(consumeWelcomeReveal()).current;
-  const translateY = useRef(new Animated.Value(animate ? 10 : 0)).current;
+  const opacity = useRef(new Animated.Value(animate ? 0 : 1)).current;
 
   useEffect(() => {
     if (!animate) return;
     const timer = setTimeout(() => {
-      Animated.timing(translateY, {
-        toValue: 0,
+      Animated.timing(opacity, {
+        toValue: 1,
         duration: SPLASH_TIMING.revealDuration,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
     }, index * SPLASH_TIMING.revealStep);
     return () => clearTimeout(timer);
-  }, [animate, index, translateY]);
+  }, [animate, index, opacity]);
 
-  return (
-    <Animated.View style={{ opacity: 1, transform: [{ translateY }] }}>
-      {children}
-    </Animated.View>
-  );
+  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
 }
