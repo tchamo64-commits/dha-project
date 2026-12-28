@@ -40,6 +40,8 @@ welcome → register / login → verify-2fa → health → medical → location 
 
 ## Flat layout + hover-reveal cards
 Repeated boxes were removed: sections, metric columns and list rows sit directly on the background, and only the hero BMI gauge / OTP notice keep a filled card surface. In **▶ Play (desktop)**, hovering a clickable row uses `MOUSE_ENTER → NODE / OVERLAY` to reveal its flex card; pressing **Open →** (or clicking the row directly, which also works on touch) navigates via `ON_CLICK → NODE / NAVIGATE`.
+
+**Scope:** this flat/hover treatment applies to the Figma prototype only. The React Native app on mobile deliberately keeps its original cards and single-tap navigation.
 | `DHA / Splash sequence` | 4 frames: static blue logo (video frame 0), blue→green morph with emerald ripple, light welcome with settled watermark, dark welcome with settled watermark |
 | `DHA / Design System` | 23 light + 23 dark Colour Styles, 10 Text Styles, palette swatches, type scale, master components |
 

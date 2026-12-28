@@ -5,7 +5,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/ui/Screen';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
-import { RevealCard } from '@/components/ui/RevealCard';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -97,7 +96,7 @@ export default function TodayScreen() {
         </View>
       </View>
 
-      <Card surface padded style={{ alignItems: 'center' }}>
+      <Card style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
         <BmiGauge bmi={health.bmi} category={health.bmiClassification} />
         <AppText variant="small" tone="muted" center style={{ marginTop: spacing.md, paddingHorizontal: spacing.md }}>
           {info.description}
@@ -195,15 +194,18 @@ export default function TodayScreen() {
       ) : null}
 
       {!isPremium ? (
-        <RevealCard
-          style={{ marginTop: spacing.lg }}
-          title="Get your 7-day affordable meal plan"
-          subtitle="Plus a complete exercise programme, unlimited BMI history and report export."
-          actionLabel="See Premium plans"
-          icon="star-outline"
-          accentColor={colors.secondary}
-          onPress={() => router.push('/subscription')}
-        />
+        <Card style={{ marginTop: spacing.lg }} accentColor={colors.secondary} onPress={() => router.push('/subscription')}>
+          <View style={styles.cardHeader}>
+            <Badge label="Premium" tone="secondary" icon="star" />
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </View>
+          <AppText variant="h3" style={{ marginTop: spacing.sm }}>
+            Get your 7-day affordable meal plan
+          </AppText>
+          <AppText variant="small" tone="muted" style={{ marginTop: spacing.xs }}>
+            Plus a complete exercise programme, unlimited BMI history and report export.
+          </AppText>
+        </Card>
       ) : null}
 
       <AppText variant="small" tone="muted" center style={{ marginTop: spacing.xl, paddingHorizontal: spacing.md }}>

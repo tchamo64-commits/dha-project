@@ -11,46 +11,22 @@ interface CardProps {
   accentColor?: string;
   padded?: boolean;
   elevated?: boolean;
-  /** Keep a filled/bordered card surface only for a hero or prominent notice. */
-  surface?: boolean;
-  /** Hairline separator for flat sections stacked on the background. */
-  divider?: boolean;
 }
 
-/**
- * Flat by default: a plain content section on the screen background, so the
- * UI is not cluttered with boxed cards. Pass `surface` for the few places that
- * genuinely need an elevated card (hero BMI, premium notice).
- */
-export function Card({
-  children,
-  onPress,
-  style,
-  accentColor,
-  padded,
-  elevated = true,
-  surface = false,
-  divider = false,
-}: CardProps) {
+export function Card({ children, onPress, style, accentColor, padded = true, elevated = true }: CardProps) {
   const { colors, mode } = useAppTheme();
-  const padding = padded ?? surface;
 
   const content = (
     <View
       style={[
         styles.card,
-        surface ? {
+        {
           backgroundColor: colors.card,
           borderColor: colors.border,
-          borderWidth: StyleSheet.hairlineWidth,
-          ...(elevated ? shadow(mode) : {}),
-        } : null,
-        divider && !surface ? {
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: colors.border,
-          paddingBottom: spacing.md,
-        } : null,
-        { overflow: 'hidden', padding: padding ? spacing.lg : 0 },
+          overflow: 'hidden',
+          padding: padded ? spacing.lg : 0,
+        },
+        elevated && shadow(mode),
         style,
       ]}
     >
@@ -77,6 +53,7 @@ export function Card({
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   accentBar: {
     position: 'absolute',
