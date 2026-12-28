@@ -58,20 +58,22 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }, style]} edges={edges}>
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <BrandWatermark />
-      {keyboardAvoiding ? (
-        <KeyboardAvoidingView
-          style={[styles.flex, styles.content]}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          {body}
-        </KeyboardAvoidingView>
-      ) : (
-        <View style={[styles.flex, styles.content]}>{body}</View>
-      )}
-      {footer ? <View style={[styles.footer, styles.content]}>{footer}</View> : null}
-    </SafeAreaView>
+      <SafeAreaView style={[styles.flex, style]} edges={edges}>
+        {keyboardAvoiding ? (
+          <KeyboardAvoidingView
+            style={[styles.flex, styles.content]}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            {body}
+          </KeyboardAvoidingView>
+        ) : (
+          <View style={[styles.flex, styles.content]}>{body}</View>
+        )}
+        {footer ? <View style={[styles.footer, styles.content]}>{footer}</View> : null}
+      </SafeAreaView>
+    </View>
   );
 }
 
