@@ -156,7 +156,7 @@ function pill(parent, textStr, tone = 'primarySoft', textTone = 'primary', h = 2
 }
 
 /* ------------------------- block renderer (Auto Layout) ------------------------- */
-function drawBlock(parent, b, w) {
+function drawBlock(parent, b, w, flat = false) {
   const t = b.t;
   STAGE = 'block:' + t + '(' + String(b.text || b.title || '').slice(0, 30) + ')';
 
@@ -281,11 +281,13 @@ function drawBlock(parent, b, w) {
   }
 
   else if (t === 'metricRow') {
-    const n = box(parent, { name: 'Metrics row', row: true, w, h: 64, gap: 10, sizing: ['FIXED', 'FIXED'] });
+    const n = box(parent, { name: 'Metrics row', row: true, w, h: 64, gap: flat ? 10 : 8, sizing: ['FIXED', 'FIXED'] });
     (b.items || []).forEach((it) => {
-      // Flat metric column: a hairline top rule instead of a boxed tile.
-      const tile = box(n, { name: 'MetricTile ' + it[0], padV: 8, gap: 3, fillW: true });
-      rule(tile, w / Math.max(1, (b.items || []).length) - 12, 1, 'border');
+      const tile = flat
+        ? box(n, { name: 'MetricTile ' + it[0], padV: 8, gap: 3, fillW: true })
+        : box(n, { name: 'MetricTile ' + it[0], pad: 10, gap: 3, fill: 'card',
+            stroke: 'border', radius: RADIUS.md, fillW: true });
+      if (flat) rule(tile, w / Math.max(1, (b.items || []).length) - 12, 1, 'border');
       txt(tile, it[0], { variant: 'small', tone: 'textMuted' });
       txt(tile, it[1], { variant: 'bodyStrong', bold: true });
     });
@@ -293,9 +295,9 @@ function drawBlock(parent, b, w) {
 
   else if (t === 'card') {
     const pad = b.pad === undefined ? 14 : b.pad;
-    // Flat by default (plain section on the background). Only hero / prominent
-    // notices that set surface:true get a filled, bordered card.
-    const surface = b.surface === true;
+    // Mobile screens keep their original cards. The desktop hover view uses
+    // flat sections (no fill/border) so hovering reveals the flex card instead.
+    const surface = b.surface === true || !flat;
     const card = box(parent, { name: (surface ? 'Card · ' : 'Section · ') + (b.title || ''),
       w, pad: surface ? pad : 0, padV: surface ? undefined : 6,
       gap: b.gap === undefined ? 8 : b.gap,
@@ -304,7 +306,7 @@ function drawBlock(parent, b, w) {
       radius: surface ? (b.radius || RADIUS.lg) : undefined,
       sizing: ['AUTO', 'FIXED'] });
     if (b.accent) rule(card, w - 2 * (surface ? pad : 0), 4, b.accent, 3);
-    b.items.forEach((it) => drawBlock(card, it, w - 2 * (surface ? pad : 0)));
+    b.items.forEach((it) => drawBlock(card, it, w - 2 * (surface ? pad : 0), flat));
   }
 
   else if (t === 'row') {
@@ -313,7 +315,7 @@ function drawBlock(parent, b, w) {
       const n = box(parent, { name: 'Equal row', row: true, w, gap, sizing: ['FIXED', 'AUTO'] });
       b.items.forEach((it) => {
         const cell = box(n, { name: 'Column', sizing: ['AUTO', 'FIXED'], fillW: true });
-        drawBlock(cell, it, (w - gap * (b.items.length - 1)) / b.items.length);
+        drawBlock(cell, it, (w - gap * (b.items.length - 1)) / b.items.length, flat);
       });
     } else {
       let used = 0;
@@ -322,18 +324,23 @@ function drawBlock(parent, b, w) {
       b.items.forEach((it) => {
         const cw = it.w || Math.max(60, (w - used + (it.w || 100)) / b.items.length);
         const cell = box(n, { name: 'Column', w: cw, sizing: ['AUTO', 'FIXED'] });
-        drawBlock(cell, it, cw);
+        drawBlock(cell, it, cw, flat);
       });
     }
   }
 
   else if (t === 'listrow') {
-    // Plain interactive row: no card fill/border at rest. Hovering reveals a
-    // flex card overlay (wired in generate()), which can then be pressed.
-    const n = box(parent, { name: 'ListRow · ' + (b.title || ''), row: true, w, h: 62,
-      padV: 8, gap: 12, middle: true, sizing: ['FIXED', 'FIXED'] });
+    // On desktop hover view, rows are plain; hovering reveals a flex card.
+    // Mobile frames keep the original filled list rows.
+    const n = flat
+      ? box(parent, { name: 'ListRow · ' + (b.title || ''), row: true, w, h: 62,
+          padV: 8, gap: 12, middle: true, sizing: ['FIXED', 'FIXED'] })
+      : box(parent, { name: 'ListRow · ' + (b.title || ''), row: true, w, h: 62,
+          fill: 'card', stroke: 'border', radius: RADIUS.md, padH: 12, gap: 12,
+          middle: true, sizing: ['FIXED', 'FIXED'] });
     n.setPluginData('dhaHotspot', b.title || '');
-    txt(n, '•', { variant: 'h3', tone: b.tone || 'primary', hug: true });
+    if (flat) txt(n, '•', { variant: 'h3', tone: b.tone || 'primary', hug: true });
+    else box(n, { name: 'Icon tile', layout: false, w: 44, h: 44, fill: b.tone || 'primarySoft', radius: RADIUS.sm });
     const tx = box(n, { name: 'Text', gap: 2, sizing: ['AUTO', 'FIXED'], fillW: true });
     txt(tx, b.title || '', { variant: 'bodyStrong' });
     if (b.sub) txt(tx, b.sub, { variant: 'small', tone: 'textMuted' });
@@ -482,7 +489,7 @@ const SCREENS = [
       { t: 'title', text: 'Verification code' },
       { t: 'badge', text: 'Demo mode · code shown on screen', tone: 'accentSoft', textTone: 'accent' },
       { t: 'body', text: 'Enter the 6-digit code to finish signing in.', tone: 'textMuted' },
-      { t: 'card', title: 'Demo OTP', surface: true, tone: 'primarySoft', fill: 'primarySoft', items: [
+      { t: 'card', title: 'Demo OTP', tone: 'primarySoft', fill: 'primarySoft', items: [
         { t: 'h2', text: '482 916', tone: 'primary', center: true },
       ]},
       { t: 'input', label: '6-digit code', placeholder: '000000' },
@@ -559,7 +566,7 @@ const SCREENS = [
     role: 'Completion summary showing BMI, generated advice preview and the entry to Today or Premium.',
     blocks: [
       { t: 'title', text: 'Your plan is ready' },
-      { t: 'card', title: 'BMI', surface: true, items: [
+      { t: 'card', title: 'BMI', items: [
         { t: 'gauge', value: '27.7', category: 'Overweight · BMI 25–29.9', tone: 'secondary', pct: 0.72 },
         { t: 'small', text: 'Healthy weight for your height: 54.7–73.7 kg', tone: 'textMuted', center: true },
       ]},
@@ -581,7 +588,7 @@ const SCREENS = [
     blocks: [
       { t: 'caption', text: 'Good evening', tone: 'textMuted' },
       { t: 'h1', text: 'Aicha' },
-      { t: 'card', title: 'BMI gauge', surface: true, items: [
+      { t: 'card', title: 'BMI gauge', items: [
         { t: 'gauge', value: '27.7', category: 'Overweight', tone: 'secondary', pct: 0.72 },
         { t: 'small', text: 'Above the healthy band. A moderate deficit plus daily movement helps.', tone: 'textMuted', center: true },
         { t: 'divider' },
@@ -850,7 +857,7 @@ function addWatermark(frame, mode) {
   frame.appendChild(wm);
 }
 
-function buildScreen(spec, suffix, mode = 'light') {
+function buildScreen(spec, suffix, mode = 'light', flat = false) {
   STAGE = 'screen:' + spec.name;
   const hasTabs = spec.tab !== undefined;
   const frame = box(figma.currentPage, { name: spec.name + suffix, w: W, h: H,
@@ -863,7 +870,7 @@ function buildScreen(spec, suffix, mode = 'light') {
   frame.setPluginData('route', spec.route);
   frame.setPluginData('file', spec.file);
   frame.setPluginData('role', spec.role);
-  spec.blocks.forEach((b) => drawBlock(frame, b, CW));
+  spec.blocks.forEach((b) => drawBlock(frame, b, CW, flat));
   if (hasTabs) {
     const spacer = box(frame, { name: 'Flexible space', layout: false, w: CW, h: 8, fillW: true });
     S(spacer, 'layoutSizingVertical', 'FILL');
@@ -1017,6 +1024,42 @@ function buildHoverCard(parent, label, destName, destFrame, x, y) {
   return { card, btn };
 }
 
+/**
+ * Desktop presentation frame: a flat, card-free mobile preview plus a side
+ * hint. Hovering a row reveals its flex card; pressing "Open →" navigates to
+ * the original mobile frame on the same page.
+ */
+function buildDesktopFrame(spec, x, y) {
+  const dw = 1280, dh = 1040;
+  const desk = box(figma.currentPage, {
+    name: 'Desktop hover · ' + spec.name, w: dw, h: dh, layout: false,
+    fill: 'cardMuted', stroke: 'border', radius: RADIUS.lg,
+  });
+  S(desk, 'x', x); S(desk, 'y', y);
+  const bar = box(desk, { name: 'Desktop window bar', layout: false, w: dw, h: 44, fill: 'card' });
+  S(bar, 'x', 0); S(bar, 'y', 0);
+  for (let i = 0; i < 3; i++) {
+    const dot = rule(bar, 10, 10, i === 0 ? 'primary' : 'border', 5);
+    S(dot, 'x', 18 + i * 18); S(dot, 'y', 17);
+  }
+  const barTitle = txt(bar, 'DHA · Desktop hover view — ' + spec.name, { variant: 'small', tone: 'textMuted' });
+  S(barTitle, 'x', 96); S(barTitle, 'y', 14); barTitle.resize(900, 18);
+
+  const screen = buildScreen(spec, ' · desktop', 'light', true);
+  desk.appendChild(screen);
+  S(screen, 'x', 80); S(screen, 'y', 80);
+
+  const hint = box(desk, { name: 'Hover instructions', w: 340, pad: 24, gap: 12,
+    fill: 'card', stroke: 'border', radius: RADIUS.lg, sizing: ['AUTO', 'FIXED'] });
+  S(hint, 'x', 520); S(hint, 'y', 140);
+  txt(hint, 'Hover to reveal', { variant: 'h2' });
+  txt(hint, 'Move the pointer over any row in the flat phone preview. Its flex card appears on hover; then press “Open →” to open the matching mobile screen.',
+    { variant: 'body', tone: 'textMuted' });
+  txt(hint, 'Mobile screens themselves keep their original cards and one-tap navigation.',
+    { variant: 'small', tone: 'primary' });
+  return desk;
+}
+
 async function generate(withDark) {
   STAGE = 'init'; WARNINGS.length = 0;
   if (typeof figma.loadAllPagesAsync === 'function') await figma.loadAllPagesAsync();
@@ -1049,19 +1092,52 @@ async function generate(withDark) {
     row++;
   }
 
-  // Wire native Figma prototype interactions:
-  //  - Mouse enter (hover) -> Open Overlay flex card anchored to the row
-  //  - Press the card's "Open →" button (or click/tap the row) -> Navigate
+  // Mobile frames: original one-tap prototype connections (unchanged).
   STAGE = 'wirePrototype';
   let wired = 0;
-  let hoverCards = 0;
-  const hoverBaseY = (row + 1) * (H + 140) + 80;
   for (const spec of SCREENS) {
     const short = spec.name.split(' · ')[0];
     const f = frames[short];
     const hs = (typeof f.findAllWithCriteria === 'function')
       ? f.findAllWithCriteria({ types: ['FRAME', 'TEXT'] })
       : f.findAll(() => true);
+    for (const h of hs) {
+      const label = (typeof h.getPluginData === 'function') && h.getPluginData('dhaHotspot');
+      if (!label) continue;
+      const destName = ROUTES[short + '|' + label] || ROUTES[label];
+      if (!destName || !frames[destName]) continue;
+      try {
+        await h.setReactionsAsync([{
+          trigger: { type: 'ON_CLICK' },
+          actions: [{
+            type: 'NODE', destinationId: frames[destName].id, navigation: 'NAVIGATE',
+            transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 },
+          }],
+        }]);
+        wired++;
+      } catch (e) { WARNINGS.push('reaction ' + short + '|' + label + ': ' + String(e && e.message || e)); }
+    }
+  }
+
+  // Separate desktop hover view on the SAME page: flat rows; hovering reveals a
+  // flex card overlay whose "Open →" button navigates to the mobile screen.
+  STAGE = 'wireDesktopHover';
+  const desktopBaseY = row * (H + 140) + 120;
+  const desktopFrames = [];
+  for (let i = 0; i < SCREENS.length; i++) {
+    const spec = SCREENS[i];
+    const desk = buildDesktopFrame(spec, i * (1280 + 80), desktopBaseY);
+    desktopFrames.push(desk);
+  }
+  let hoverCards = 0;
+  const hoverBaseY = desktopBaseY + 1040 + 120;
+  for (let i = 0; i < SCREENS.length; i++) {
+    const spec = SCREENS[i];
+    const short = spec.name.split(' · ')[0];
+    const desk = desktopFrames[i];
+    const hs = (typeof desk.findAllWithCriteria === 'function')
+      ? desk.findAllWithCriteria({ types: ['FRAME', 'TEXT'] })
+      : desk.findAll(() => true);
     for (const h of hs) {
       const label = (typeof h.getPluginData === 'function') && h.getPluginData('dhaHotspot');
       if (!label) continue;
@@ -1080,29 +1156,23 @@ async function generate(withDark) {
             transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 },
           }],
         }]);
-        await h.setReactionsAsync([
-          {
-            trigger: { type: 'MOUSE_ENTER' },
-            actions: [{
-              type: 'NODE', destinationId: overlay.card.id, navigation: 'OVERLAY',
-              overlayRelativePosition: { x: 0, y: 0 },
-              transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.15 },
-            }],
-          },
-          {
-            trigger: { type: 'ON_CLICK' },
-            actions: [{
-              type: 'NODE', destinationId: frames[destName].id, navigation: 'NAVIGATE',
-              transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 },
-            }],
-          },
-        ]);
-        wired++;
-      } catch (e) { WARNINGS.push('reaction ' + short + '|' + label + ': ' + String(e && e.message || e)); }
+        await h.setReactionsAsync([{
+          trigger: { type: 'MOUSE_ENTER' },
+          actions: [{
+            type: 'NODE', destinationId: overlay.card.id, navigation: 'OVERLAY',
+            overlayRelativePosition: { x: 0, y: 0 },
+            transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.15 },
+          }],
+        }]);
+      } catch (e) { WARNINGS.push('desktop hover ' + short + '|' + label + ': ' + String(e && e.message || e)); }
     }
   }
-  try { proto.flowStartingPoints = [{ nodeId: frames['welcome.tsx'].id, name: 'DHA · full app flow' }]; }
-  catch (e) { WARNINGS.push('flowStartingPoints: ' + String(e && e.message || e)); }
+  try {
+    proto.flowStartingPoints = [
+      { nodeId: frames['welcome.tsx'].id, name: 'DHA · mobile (as before)' },
+      { nodeId: desktopFrames[0].id, name: 'DHA · desktop hover view' },
+    ];
+  } catch (e) { WARNINGS.push('flowStartingPoints: ' + String(e && e.message || e)); }
 
   await buildSplashSequence();
   if (withDark) {
@@ -1119,7 +1189,7 @@ async function generate(withDark) {
   }
   P = PALETTES.light;
   await figma.setCurrentPageAsync(proto);
-  figma.notify('DHA: ' + SCREENS.length + ' editable screens · ' + wired + ' clicks · ' + hoverCards + ' hover cards');
+  figma.notify('DHA: ' + SCREENS.length + ' mobile screens · ' + wired + ' clicks · ' + hoverCards + ' desktop hover cards');
   figma.ui.postMessage({ type: 'done', count: SCREENS.length, wired, hoverCards, warnings: WARNINGS.slice(0, 10) });
 }
 

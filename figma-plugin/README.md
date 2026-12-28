@@ -36,12 +36,12 @@ welcome → register / login → verify-2fa → health → medical → location 
 
 | Figma page | Contents |
 | --- | --- |
-| `DHA / ▶ Clickable Prototype` | 22 flat, editable 390 × 844 frames in 5 grouped rows, each with the green watermark at opacity 0.16 (light) / 0.22 (dark), + 58 hover-reveal cards with clickable "Open →" buttons + direct click/tap navigation + flow starting point |
+| `DHA / ▶ Clickable Prototype` | 22 **original** editable 390 × 844 mobile frames in 5 grouped rows, each with the green watermark (0.16 light / 0.22 dark) + 58 one-tap `ON_CLICK → NODE/NAVIGATE` connections, **plus** a separate 22-frame **Desktop hover view** row with 58 hover-reveal cards + two `flowStartingPoints` |
 
-## Flat layout + hover-reveal cards
-Repeated boxes were removed: sections, metric columns and list rows sit directly on the background, and only the hero BMI gauge / OTP notice keep a filled card surface. In **▶ Play (desktop)**, hovering a clickable row uses `MOUSE_ENTER → NODE / OVERLAY` to reveal its flex card; pressing **Open →** (or clicking the row directly, which also works on touch) navigates via `ON_CLICK → NODE / NAVIGATE`.
-
-**Scope:** this flat/hover treatment applies to the Figma prototype only. The React Native app on mobile deliberately keeps its original cards and single-tap navigation.
+## Scope: mobile view unchanged, hover cards only in the desktop view
+- **Mobile frames (390 × 844) and the React Native app on your phone** keep their original cards, icon tiles, watermark, and one-tap navigation — exactly as before.
+- **Desktop hover view (1280 × 1040 frames, same page)** shows a flat, card-free phone preview: sections, metric columns and list rows sit directly on the background. In **▶ Play (desktop)**, hovering a row uses `MOUSE_ENTER → NODE / OVERLAY` to reveal its flex card; pressing **Open →** navigates via `ON_CLICK → NODE / NAVIGATE` to the matching mobile frame.
+- **▶ Play starting points:** `DHA · mobile (as before)` is first/default; choose `DHA · desktop hover view` from the flow menu to try the hover cards.
 | `DHA / Splash sequence` | 4 frames: static blue logo (video frame 0), blue→green morph with emerald ripple, light welcome with settled watermark, dark welcome with settled watermark |
 | `DHA / Design System` | 23 light + 23 dark Colour Styles, 10 Text Styles, palette swatches, type scale, master components |
 
