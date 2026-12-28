@@ -27,6 +27,14 @@ function RootNavigator() {
     return undefined;
   }, [initializing, showSplash]);
 
+  // Safety fallback: never leave the native splash stuck if auth init stalls (e.g. Android Expo Go).
+  useEffect(() => {
+    const fallback = setTimeout(() => {
+      void SplashScreen.hideAsync().catch(() => undefined);
+    }, 1500);
+    return () => clearTimeout(fallback);
+  }, []);
+
   const handleSplashDone = useCallback(() => {
     markWelcomeRevealPending();
     setShowSplash(false);
