@@ -62,15 +62,15 @@ export function Screen({
       <BrandWatermark />
       {keyboardAvoiding ? (
         <KeyboardAvoidingView
-          style={styles.flex}
+          style={[styles.flex, styles.content]}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           {body}
         </KeyboardAvoidingView>
       ) : (
-        body
+        <View style={[styles.flex, styles.content]}>{body}</View>
       )}
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      {footer ? <View style={[styles.footer, styles.content]}>{footer}</View> : null}
     </SafeAreaView>
   );
 }
@@ -89,13 +89,14 @@ export function ScreenPlain({
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }, style]} edges={edges}>
       <BrandWatermark />
-      {children}
+      <View style={[styles.flex, styles.content]}>{children}</View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  content: { zIndex: 1 },
   padded: { paddingHorizontal: spacing.lg },
   footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
 });
