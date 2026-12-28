@@ -41,7 +41,7 @@ export function BrandWatermark() {
 }
 
 const styles = StyleSheet.create({
-  layer: { ...StyleSheet.absoluteFillObject, zIndex: 0, overflow: 'hidden' },
-  doodle: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: -1 },
+  doodle: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   mark: { position: 'absolute' },
 });
