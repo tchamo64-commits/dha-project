@@ -1,0 +1,12 @@
+{
+  "name": "DHA — Design System & 22 Screens",
+  "id": "1294837562019384726",
+  "api": "1.0.0",
+  "editorType": ["figma"],
+  "main": "code.js",
+  "ui": "ui.html",
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}

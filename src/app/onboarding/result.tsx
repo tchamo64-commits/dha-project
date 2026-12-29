@@ -62,7 +62,7 @@ export default function OnboardingResultScreen() {
         </AppText>
       </View>
 
-      <Card style={{ marginTop: spacing.xl, alignItems: 'center' }}>
+      <Card surface padded style={{ marginTop: spacing.xl, alignItems: 'center' }}>
         <BmiGauge bmi={health.bmi} category={health.bmiClassification} />
         <AppText variant="caption" tone="muted" center style={{ marginTop: spacing.md }}>
           {info.description}

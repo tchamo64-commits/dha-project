@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '@/components/ui/AppText';
-import { radius, spacing } from '@/constants/theme';
+import { spacing } from '@/constants/theme';
 import { useAppTheme } from '@/context/ThemeContext';
 
 interface MetricTileProps {
@@ -19,7 +19,7 @@ export function MetricTile({ label, value, unit, icon, color, hint }: MetricTile
   const accent = color ?? colors.primary;
 
   return (
-    <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[styles.tile, { borderTopColor: colors.border }]}>
       <View style={styles.header}>
         {icon ? <Ionicons name={icon} size={15} color={accent} /> : null}
         <AppText variant="small" tone="muted" style={styles.label}>
@@ -46,9 +46,8 @@ export function MetricTile({ label, value, unit, icon, color, hint }: MetricTile
 const styles = StyleSheet.create({
   tile: {
     flex: 1,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.sm,
     minHeight: 88,
     justifyContent: 'space-between',
   },

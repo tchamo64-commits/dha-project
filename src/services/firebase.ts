@@ -71,6 +71,12 @@ export function getDb(): Firestore {
 
 export function getFirebaseStorage(): FirebaseStorage {
   if (_storage) return _storage;
+  if (!appConfig.storageEnabled) {
+    throw new Error(
+      'Cloud Storage is not enabled for this Firebase project (requires the Blaze plan). ' +
+        'Avatar and medical document uploads are unavailable.'
+    );
+  }
   _storage = getStorage(getFirebaseApp());
   return _storage;
 }

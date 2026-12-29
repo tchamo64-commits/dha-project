@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
-import { TOUCH_TARGET, spacing } from '@/constants/theme';
+import { radius, shadow, spacing, TOUCH_TARGET } from '@/constants/theme';
 import { useAppTheme } from '@/context/ThemeContext';
+import { useIsMobileView } from '@/utils/viewport';
 
 interface ListRowProps {
   title: string;
@@ -30,18 +31,53 @@ export function ListRow({
   destructive,
   showChevron,
 }: ListRowProps) {
-  const { colors } = useAppTheme();
+  const { colors, mode } = useAppTheme();
+  const isMobile = useIsMobileView();
   const hasSwitch = typeof switchValue === 'boolean';
+  const clickable = Boolean(onPress) && !hasSwitch;
+  const [revealed, setRevealed] = useState(false);
+
+  // Non-clickable rows never get a card surface. Clickable rows keep their
+  // original cards on mobile; on web the card appears on hover.
+  const cardVisible = clickable && (isMobile || revealed);
+
+  const handlePress = () => {
+    if (!onPress) return;
+    if (!isMobile && !revealed) {
+      setRevealed(true);
+      return;
+    }
+    onPress();
+  };
 
   return (
     <Pressable
-      onPress={hasSwitch ? undefined : onPress}
+      onPress={hasSwitch ? undefined : handlePress}
+      onHoverIn={clickable && !isMobile ? () => setRevealed(true) : undefined}
+      onHoverOut={clickable && !isMobile ? () => setRevealed(false) : undefined}
       disabled={!onPress && !hasSwitch}
       accessibilityRole={hasSwitch ? 'switch' : onPress ? 'button' : 'text'}
-      style={({ pressed }) => [styles.row, { opacity: pressed && onPress ? 0.7 : 1 }]}
+      accessibilityState={clickable && !isMobile ? { expanded: revealed } : undefined}
+      style={({ pressed }) => [
+        styles.row,
+        cardVisible ? {
+          backgroundColor: colors.card,
+          // On mobile, adjacent rows form one continuous card as before;
+          // on web the revealed hover card is its own bordered flex card.
+          ...(isMobile ? {} : {
+            borderColor: colors.border,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderRadius: radius.md,
+            paddingHorizontal: spacing.md,
+            marginVertical: spacing.xs,
+            ...shadow(mode),
+          }),
+        } : null,
+        { opacity: pressed && onPress ? 0.7 : 1 },
+      ]}
     >
       {icon ? (
-        <View style={[styles.iconWrap, { backgroundColor: colors.cardMuted }]}>
+        <View style={[styles.iconWrap, cardVisible ? { backgroundColor: colors.cardMuted } : null]}>
           <Ionicons name={icon} size={18} color={iconColor ?? colors.primary} />
         </View>
       ) : null}
@@ -68,7 +104,11 @@ export function ListRow({
           {rightText}
         </AppText>
       ) : showChevron !== false && onPress ? (
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        <Ionicons
+          name={isMobile ? 'chevron-forward' : revealed ? 'arrow-forward' : 'chevron-forward'}
+          size={18}
+          color={revealed ? colors.primary : colors.textMuted}
+        />
       ) : null}
     </Pressable>
   );

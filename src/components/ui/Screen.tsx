@@ -12,6 +12,7 @@ import {
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { spacing } from '@/constants/theme';
 import { useAppTheme } from '@/context/ThemeContext';
+import { BrandWatermark } from '@/components/brand/BrandWatermark';
 
 interface ScreenProps {
   children: React.ReactNode;
@@ -58,6 +59,7 @@ export function Screen({
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }, style]} edges={edges}>
+      <BrandWatermark />
       {keyboardAvoiding ? (
         <KeyboardAvoidingView
           style={styles.flex}
@@ -86,6 +88,7 @@ export function ScreenPlain({
   const { colors } = useAppTheme();
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }, style]} edges={edges}>
+      <BrandWatermark />
       {children}
     </SafeAreaView>
   );

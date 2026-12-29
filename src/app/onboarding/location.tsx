@@ -26,7 +26,7 @@ import { calculateBmi, classifyBmi } from '@/utils/bmi';
 import { addBmiRecord, saveHealthData } from '@/services/health.service';
 import { setOnboardingComplete } from '@/services/user.service';
 import { generateAdvice } from '@/services/advice.service';
-import { toUserMessage } from '@/utils/errors';
+import { logError, toUserMessage } from '@/utils/errors';
 import { radius, spacing } from '@/constants/theme';
 import type { CameroonRegion, CurrencyCode, HealthData } from '@/types';
 
@@ -75,7 +75,8 @@ export default function LocationStep() {
         medicalHistory: {
           conditions: draft.conditions,
           customConditions: draft.customConditions,
-          familyHistory: draft.familyHistory.trim() || undefined,
+          // Firestore rejects `undefined` field values — omit empty optional keys.
+          ...(draft.familyHistory.trim() ? { familyHistory: draft.familyHistory.trim() } : {}),
         },
         incomeLevel: {
           amount: Number(draft.income),
@@ -85,7 +86,7 @@ export default function LocationStep() {
         },
         location: {
           region: draft.region,
-          city: draft.city.trim() || undefined,
+          ...(draft.city.trim() ? { city: draft.city.trim() } : {}),
           coordinates: null,
         },
         goal: draft.goal,
@@ -113,6 +114,7 @@ export default function LocationStep() {
         router.replace('/onboarding/result');
       }
     } catch (err) {
+      logError('onboarding.finish', err);
       setError(toUserMessage(err));
     } finally {
       setSaving(false);

@@ -71,12 +71,24 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ---------- twoFactorChallenges/{uid} ----------
+    // ---------- twoFactorChallenges/{docId} ----------
+    // The app stores two documents per user here:
+    //   - {uid}            -> the active OTP challenge
+    //   - {uid}_settings   -> the 2FA on/off flag
+    // Rules match the *document ID*, so both forms must be authorised for the
+    // owning uid (otherwise getDoc('..._settings') returns permission-denied
+    // during sign-in).
     // MVP: the challenge is client-managed so 2FA works in Expo Go without a
     // native build. HARDENING for production: deny all client access here and
     // verify codes through the `verifyOtp` Cloud Function (see functions/).
-    match /twoFactorChallenges/{uid} {
-      allow read, write: if isOwner(uid) || isAdmin();
+    function ownsTwoFactorDoc(docId) {
+      return isSignedIn()
+             && (docId == request.auth.uid || docId == request.auth.uid + '_settings');
+    }
+    match /twoFactorChallenges/{docId} {
+      allow read: if ownsTwoFactorDoc(docId) || isAdmin();
+      allow create, update: if ownsTwoFactorDoc(docId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
     // Everything else is denied by default.

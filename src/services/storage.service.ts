@@ -1,5 +1,6 @@
 import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { getFirebaseStorage, isFirebaseConfigured } from './firebase';
+import { appConfig } from '@/constants/env';
 import { cacheKeys, readCache, writeCache } from './cache';
 import { demoReadDoc, demoWriteDoc } from './demoBackend';
 import type { MedicalDocument } from '@/types';
@@ -19,11 +20,22 @@ async function uriToBlob(uri: string): Promise<Blob> {
   return response.blob();
 }
 
+/** Spark projects cannot enable Cloud Storage; fail early with a clear message. */
+function assertStorageAvailable(): void {
+  if (isFirebaseConfigured && !appConfig.storageEnabled) {
+    throw new Error(
+      'Cloud Storage is not enabled for this Firebase project. ' +
+        'It requires upgrading to the Blaze plan; avatar and document uploads are unavailable for now.'
+    );
+  }
+}
+
 export async function uploadAvatar(uid: string, uri: string): Promise<string> {
   if (!isFirebaseConfigured) {
     await updateUserProfile(uid, { photoURL: uri });
     return uri;
   }
+  assertStorageAvailable();
   const blob = await uriToBlob(uri);
   const storageRef = ref(getFirebaseStorage(), `avatars/${uid}/avatar.jpg`);
   await uploadBytes(storageRef, blob, { contentType: 'image/jpeg' });
@@ -54,6 +66,7 @@ export async function uploadMedicalDocument(
     return document;
   }
 
+  assertStorageAvailable();
   const blob = await uriToBlob(file.uri);
   const path = `medicalDocuments/${uid}/${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
   const storageRef = ref(getFirebaseStorage(), path);
@@ -76,7 +89,7 @@ export async function listMedicalDocuments(uid: string): Promise<MedicalDocument
 }
 
 export async function deleteMedicalDocument(uid: string, document: MedicalDocument): Promise<void> {
-  if (isFirebaseConfigured && document.path) {
+  if (isFirebaseConfigured && appConfig.storageEnabled && document.path) {
     try {
       await deleteObject(ref(getFirebaseStorage(), document.path));
     } catch (error) {

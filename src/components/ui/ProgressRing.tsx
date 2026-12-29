@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, G } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import { useAppTheme } from '@/context/ThemeContext';
 
 interface ProgressRingProps {
@@ -30,8 +30,10 @@ export function ProgressRing({
 
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size}>
-        <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
+      {/* Rotate the SVG container with RN's transform instead of react-native-svg's
+          rotation + origin props, which emit a `transform-origin` DOM warning on web. */}
+      <View style={{ width: size, height: size, transform: [{ rotate: '-90deg' }] }}>
+        <Svg width={size} height={size}>
           <Circle
             cx={size / 2}
             cy={size / 2}
@@ -51,8 +53,8 @@ export function ProgressRing({
             strokeDashoffset={dashOffset}
             fill="none"
           />
-        </G>
-      </Svg>
+        </Svg>
+      </View>
       <View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
         {children}
       </View>

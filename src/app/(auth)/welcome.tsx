@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/ui/Screen';
@@ -10,6 +10,7 @@ import { spacing, radius } from '@/constants/theme';
 import { useAppTheme } from '@/context/ThemeContext';
 import { appConfig } from '@/constants/env';
 import { useAuth } from '@/context/AuthContext';
+import { ProgressiveReveal } from '@/components/brand/ProgressiveReveal';
 
 const PILLARS = [
   {
@@ -40,22 +41,34 @@ export default function WelcomeScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <View style={styles.hero}>
-        <View style={[styles.logo, { backgroundColor: colors.primarySoft }]}>
-          <Ionicons name="leaf" size={30} color={colors.primary} />
-        </View>
-        <Badge label={dataMode === 'demo' ? 'Demo mode' : 'Connected to Firebase'} tone="neutral" style={styles.badge} />
-        <AppText variant="display" center style={styles.title}>
-          Daily Health{'\n'}Assistant
-        </AppText>
-        <AppText variant="body" tone="muted" center style={styles.subtitle}>
-          Your daily guide to BMI, affordable nutrition and realistic exercise — built for life in Cameroon.
-        </AppText>
+        <ProgressiveReveal index={0}>
+          <View style={[styles.logo, { backgroundColor: colors.primarySoft }]}>
+            <Image
+              source={require('../../../assets/images/dha-logo-green.png')}
+              resizeMode="contain"
+              style={styles.logoImage}
+            />
+          </View>
+        </ProgressiveReveal>
+        <ProgressiveReveal index={1}>
+          <Badge label={dataMode === 'demo' ? 'Demo mode' : 'Connected to Firebase'} tone="neutral" style={styles.badge} />
+        </ProgressiveReveal>
+        <ProgressiveReveal index={2}>
+          <AppText variant="display" center style={styles.title}>
+            Daily Health{'\n'}Assistant
+          </AppText>
+        </ProgressiveReveal>
+        <ProgressiveReveal index={3}>
+          <AppText variant="body" tone="muted" center style={styles.subtitle}>
+            Your daily guide to BMI, affordable nutrition and realistic exercise — built for life in Cameroon.
+          </AppText>
+        </ProgressiveReveal>
       </View>
 
       <View style={styles.pillars}>
-        {PILLARS.map((pillar) => (
+        {PILLARS.map((pillar, i) => (
+          <ProgressiveReveal key={pillar.title} index={4 + i}>
           <View
-            key={pillar.title}
             style={[styles.pillar, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
             <View
@@ -90,20 +103,27 @@ export default function WelcomeScreen() {
               </AppText>
             </View>
           </View>
+          </ProgressiveReveal>
         ))}
       </View>
 
       <View style={styles.actions}>
-        <Button label="Create my account" icon="person-add-outline" onPress={() => router.push('/(auth)/register')} />
-        <Button
-          label="I already have an account"
-          variant="outline"
-          onPress={() => router.push('/(auth)/login')}
-          style={styles.secondaryAction}
-        />
-        <AppText variant="small" tone="muted" center style={styles.disclaimer}>
-          {appConfig.disclaimer}
-        </AppText>
+        <ProgressiveReveal index={7}>
+          <Button label="Create my account" icon="person-add-outline" onPress={() => router.push('/(auth)/register')} />
+        </ProgressiveReveal>
+        <ProgressiveReveal index={8}>
+          <Button
+            label="I already have an account"
+            variant="outline"
+            onPress={() => router.push('/(auth)/login')}
+            style={styles.secondaryAction}
+          />
+        </ProgressiveReveal>
+        <ProgressiveReveal index={9}>
+          <AppText variant="small" tone="muted" center style={styles.disclaimer}>
+            {appConfig.disclaimer}
+          </AppText>
+        </ProgressiveReveal>
       </View>
     </Screen>
   );
@@ -118,6 +138,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
+  },
+  logoImage: {
+    width: 48,
+    height: 45,
   },
   badge: { marginBottom: spacing.md },
   title: { marginBottom: spacing.sm },

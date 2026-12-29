@@ -10,10 +10,11 @@ Built from the *DHA Software Requirements Specification v1.0* and the *Clean Vit
 > - **Repository root** — the production app described in this README (Expo SDK 58 + Expo Router).
 > - **`dha-app/`** — the earlier draft, kept for reference only. It is not maintained and not built.
 >
-> **Firebase status:** wired to project **`dhaprojectbai`** (keys in `.env`). Authentication,
-> Firestore and Storage are **not enabled yet** in that project, so `EXPO_PUBLIC_FORCE_DEMO=true`
-> is set and the app runs on the local demo backend. See §2 *Enable Firebase* for the three switches
-> to flip, then set `EXPO_PUBLIC_FORCE_DEMO=false`.
+> **Firebase status:** **connected** to project **`dha-base`** (keys in `.env`, Spark plan) with
+> `EXPO_PUBLIC_FORCE_DEMO=false`. Email/Password Auth, Firestore and `firestore.rules` are live.
+> Cloud Storage requires the Blaze plan on new projects, so `EXPO_PUBLIC_STORAGE_ENABLED=false`
+> disables avatar and medical document uploads gracefully. Set `EXPO_PUBLIC_FORCE_DEMO=true` to fall
+> back to the local demo backend. See §2 *Enable Firebase* for setup details.
 
 | Light | Dark |
 | --- | --- |
@@ -89,23 +90,25 @@ way to demo the project.
 
 ### Option B — switch from demo mode to your real Firebase project
 
-The keys for project **`dhaprojectbai`** are already in `.env`; nothing to paste.
-Three products still need to be enabled **in the Firebase console** (they are currently off —
-`identitytoolkit` answers `CONFIGURATION_NOT_FOUND` and the storage bucket returns 404):
+The keys for project **`dha-base`** are already in `.env`; nothing to paste. Enable these in the
+**Firebase console** (left sidebar: *Security* / *Databases & Storage*, or *Search for products*):
 
 | # | Console location | Action |
 | - | - | - |
-| 1 | **Build → Authentication → Get started** | Enable **Email/Password** (leave "Email link" off) |
-| 2 | **Build → Firestore Database → Create database** | Choose a location (e.g. `eur3` / `nam5`) and *Production mode* |
-| 3 | **Build → Storage → Get started** | Accept the default bucket (`dhaprojectbai.firebasestorage.app`) |
+| 1 | **Authentication → Get started → Sign-in method** | Enable **Email/Password** (leave "Email link" off) |
+| 2 | **Firestore Database → Create database** | Choose a location (e.g. `eur3` / `nam5`) and *Production mode* |
+| 3 (optional, Blaze only) | **Storage → Get started** | New projects require upgrading to Blaze (billing); on Spark, leave `EXPO_PUBLIC_STORAGE_ENABLED=false` |
 
-Then deploy the security rules — **required**, because the console defaults deny every read/write:
+Then publish the security rules — **required**, because the console defaults deny every read/write.
+Either paste `firestore.rules` into **Firestore → Rules → Publish** and add the two composite indexes
+from `firestore.indexes.json` under **Firestore → Indexes → Composite**, or use the CLI:
 
 ```bash
 npm install -g firebase-tools
 firebase login
-firebase use dhaprojectbai
-firebase deploy --only firestore:rules,firestore:indexes,storage:rules
+firebase use dha-base
+firebase deploy --only firestore:rules,firestore:indexes
+# add storage:rules too if you upgraded to Blaze and enabled Storage
 ```
 
 Finally flip the switch and restart Expo:
@@ -120,9 +123,10 @@ npx expo start -c
 ```
 
 The welcome-screen badge changes from *Demo mode* to *Connected to Firebase*, and accounts,
-health data, advice, documents and subscriptions start persisting in Firestore/Storage.
+health data, advice and subscriptions start persisting in Firestore. Profile photo / medical document
+uploads require Storage (Blaze).
 
-> Until step 1–3 are done, `EXPO_PUBLIC_FORCE_DEMO=true` keeps the app fully usable on the local
+> Until steps 1–2 and the rules are done, `EXPO_PUBLIC_FORCE_DEMO=true` keeps the app fully usable on the local
 > backend so a live demo can never fail on a misconfigured project.
 
 > `.env` is git-ignored. `EXPO_PUBLIC_*` values are client identifiers, not secrets — access control

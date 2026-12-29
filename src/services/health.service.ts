@@ -18,8 +18,25 @@ import { isOfflineError, logError } from '@/utils/errors';
 
 const HEALTH = 'healthData';
 
+/**
+ * Firestore rejects `undefined` anywhere inside a document (unlike JSON).
+ * Strip undefined-valued keys recursively so optional profile fields never
+ * break a write, while keeping `null` (which Firestore accepts).
+ */
+export function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(stripUndefined) as unknown as T;
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (item !== undefined) out[key] = stripUndefined(item);
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export async function saveHealthData(health: HealthData): Promise<void> {
-  const payload = { ...health, lastUpdated: Date.now() };
+  const payload = stripUndefined({ ...health, lastUpdated: Date.now() });
   await writeCache(cacheKeys.health(health.userId), payload);
 
   if (!isFirebaseConfigured) {
@@ -86,7 +103,7 @@ export async function addBmiRecord(record: Omit<BmiRecord, 'id'>): Promise<void>
     await demoWriteDoc('bmiHistory', record.userId, nextCache);
     return;
   }
-  await addDoc(collection(getDb(), 'users', record.userId, 'bmiHistory'), record);
+  await addDoc(collection(getDb(), 'users', record.userId, 'bmiHistory'), stripUndefined(record));
 }
 
 export async function getBmiHistory(uid: string, max = 30): Promise<BmiRecord[]> {
