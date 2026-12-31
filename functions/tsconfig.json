@@ -3,12 +3,12 @@
     "module": "commonjs",
     "noImplicitReturns": true,
     "noUnusedLocals": false,
+    "rootDir": "./src",
     "outDir": "lib",
     "sourceMap": true,
     "strict": true,
     "target": "es2021",
-    "skipLibCheck": true,
-    "esModuleInterop": true
+    "skipLibCheck": true
   },
   "compileOnSave": true,
   "include": ["src"]
