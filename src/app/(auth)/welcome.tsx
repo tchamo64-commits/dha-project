@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/ui/Screen';
@@ -41,15 +41,6 @@ export default function WelcomeScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <View style={styles.hero}>
-        <ProgressiveReveal index={0}>
-          <View style={[styles.logo, { backgroundColor: colors.primarySoft }]}>
-            <Image
-              source={require('../../../assets/images/dha-logo-green.png')}
-              resizeMode="contain"
-              style={styles.logoImage}
-            />
-          </View>
-        </ProgressiveReveal>
         <ProgressiveReveal index={1}>
           <Badge label={dataMode === 'demo' ? 'Demo mode' : 'Connected to Firebase'} tone="neutral" style={styles.badge} />
         </ProgressiveReveal>
@@ -131,18 +122,6 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingTop: spacing.xl },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  logoImage: {
-    width: 48,
-    height: 45,
-  },
   badge: { marginBottom: spacing.md },
   title: { marginBottom: spacing.sm },
   subtitle: { maxWidth: 320 },
